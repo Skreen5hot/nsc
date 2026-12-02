@@ -42,7 +42,7 @@ Test command: `node test/run.mjs`. Test directory: `test`.
     "covers": ["§8.1", "§12", "§13.2", "§13.4", "§13.5", "§13.6", "FR-107", "FR-108", "FR-112", "FR-114", "FR-120", "FR-201", "FR-203", "FR-205", "FR-206", "FR-207", "FR-302", "FR-303", "FR-304"],
     "scope": "Level 2 rules about locators, patterns, value constraints, evidence, absence, normalization sequences, and the artifact capabilities of the execution profile." },
   { "id": "rules-provenance", "files": ["src/rules-provenance.mjs"], "depends_on": ["types", "contract-index", "pointer", "jcs"],
-    "covers": ["§6.5", "FR-116", "FR-117", "FR-301", "FR-306"],
+    "covers": ["§6.5", "§8", "§13.1", "FR-116", "FR-117", "FR-301", "FR-306"],
     "scope": "The contract digest (canonical form without the recorded digest, hashed with the vendored SHA-256) and the Level 2 rules about recorded digests and decision targets." },
   { "id": "report", "files": ["src/report.mjs"], "depends_on": ["types", "jcs"],
     "covers": ["§6.2", "§6.3", "§6.4"],

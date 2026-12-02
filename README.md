@@ -21,10 +21,11 @@ A report gives three things: `valid` (the contract conforms), `readiness.status`
 | `vendor/` | The precompiled schema function and SHA-256, pinned in `vendor/PROVENANCE.md` |
 | `schema/` | NSC JSON Schema `1.0-draft.3` |
 | `test/` | One human-ratified pinned test per module, the pinned acceptance test, the runner, and `fixtures/` |
+| `communications/` | Messages to and from other teams, under the [communications protocol](https://github.com/Skreen5hot/communications) 1.2. Our code is `NSC` |
 
 ## Status
 
-The first build passed its 16 pinned tests, an independent held-out conformance suite, and a comparison against a separate reference implementation over 100,000 mutated contracts with no difference in any verdict. Specification v0.3.2 records three clarifications that comparison surfaced and asks for two modules to be rebuilt (see "Rebuilding for v0.3.2").
+The first build passed its 16 pinned tests, an independent held-out conformance suite, and a comparison against a separate reference implementation over 100,000 mutated contracts with no difference in any verdict. Specification v0.3.2 records three clarifications that comparison surfaced and asked for two modules to be rebuilt. IntegratedAgent rebuilt both (see "Rebuilding for v0.3.2"), and the suite, now including the acceptance test, passes all 2,401 assertions on Node.js 20 and 22.
 
 Not yet verified: byte-identical reports across browsers, and contracts emitted by real producers.
 
@@ -47,6 +48,7 @@ python IA/runtime/daemon.py \
 ```
 
 - `--architect` is required, not optional. IA gives each module only spec sections 1 to 5 plus the sections it covers, so most leaf modules never see the export table in section 8. The architect reads the whole spec and declares every module's exports up front.
+- The architect's signatures carry no return types. A plan entry's `covers` must therefore name every spec section that says what its dependencies return; `rules-provenance` covers §8 and §13.1 for this reason.
 - `--architecture-file` saves those interfaces, so a `--resume` builds to the same ones instead of authoring new ones.
 - `--budget 3.0` raises the writer's per-call cap. The largest rule module (`rules-reference`) exceeded the default in the first build, and IA reports that only as a bare `RuntimeError`.
 - `--judge-budget 1.0` raises the judge's per-verdict cap from 0.30 USD. The entry module imports 13 others and its judge prompt exceeds the default.
@@ -57,7 +59,7 @@ These flags were checked against `runtime/daemon.py` on IntegratedAgent `main` a
 
 ## Rebuilding for v0.3.2
 
-Two modules change in v0.3.2. Their pinned tests are already updated, so the suite fails until they are rebuilt.
+Two modules changed in v0.3.2, and IntegratedAgent rebuilt both on 2026-12-02, each on its first attempt once the plan was corrected. The steps are kept here for the next rebuild.
 
 | Module | Why | Delete before rebuilding |
 | --- | --- | --- |

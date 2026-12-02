@@ -53,7 +53,28 @@ node cli/nsc-validate.mjs test/fixtures/jira.clean.json --pretty
 npx http-server .                                   # then open index.html: the playground
 ```
 
+### Manual browser check
+
+The automated playground test covers the view model and the page's structure (§10). A person checks the behaviour in a browser:
+
+- The `max-level` select offers 0, 1 and 2, and shows 2 when the page opens (FR-402).
+- Choosing a file loads it into the text area (FR-402).
+- Each of the four fixture buttons loads its fixture (FR-403).
+- Pressing Validate shows the result with the chosen level (FR-404). For the four fixtures the verdict lines are `VALID, READY`, `VALID, READY`, `VALID, READY` and `VALID, BLOCKED` (FR-406), and the diagnostics table matches `test/fixtures/expected.json` (FR-407).
+- At level 1 the verdict reads `VALID (not fully assessed)`. Invalid text such as `[]` reads `INVALID`.
+- The result shows readiness, `levelReached`, the three counts, `computedSha256`, `validator`, `build` and `schemaVersion` as text (FR-405).
+- An empty diagnostics list shows `No diagnostics` (FR-407).
+- Copy puts the serialized report on the clipboard (FR-408).
+- The developer tools' network panel shows no request other than the page's own files and the fixtures. Storage is empty.
+
 ## Not included, on purpose
 
 - No source code. The reference prototype is kept out of the workspace so the build is not a copy.
-- No pinned tests. The agents write each module's tests. To raise a module to a verified build, place a human-ratified `test/<module id>.test.mjs` in the workspace before building; the loop then builds source only against it.
+
+## Pinned tests
+
+Every module has a human-ratified test, `test/<module id>.test.mjs`, so the loop writes source only and each module is a verified build. Each test skips until its module's file exists, because the runner imports every test on every build step. With nothing built, `node test/run.mjs` prints `0 passed, 0 failed`.
+
+All 16 are required, not just the important ones. With `--architect`, IntegratedAgent (at `main` 231a795) refuses a module that writes its own test: the test file is not among the module's planned `files`, and a leaf module's architecture forbids importing `src/`.
+
+Change a pinned test only with a new ratification. A wrong pinned test blocks a correct module, or lets a wrong one through.

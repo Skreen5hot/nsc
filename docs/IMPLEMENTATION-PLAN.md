@@ -1,0 +1,61 @@
+# NSC Validator: implementation plan
+
+Accepted plan for building the NSC Validator from `NSC-VAL-V0.3.1-SPEC.md`. One module per unit, leaf modules first. Each module imports its dependencies by name and does not re-implement them.
+
+Already in the workspace and not to be rebuilt: `vendor/nsc-schema-validate.mjs`, `vendor/sha256.mjs`, `schema/`, `test/run.mjs`, `test/_assert.mjs`, `test/fixtures/`.
+
+Test command: `node test/run.mjs`. Test directory: `test`.
+
+```modules
+[
+  { "id": "types", "files": ["src/types.mjs"], "depends_on": [],
+    "covers": ["§3.3", "§5", "§6.1"],
+    "scope": "Constants and lookup tables: validator, profile and schema identifiers; class and level of each diagnostic code; allowed value-locator languages per collection language; the lenient absence actions. No logic beyond lookups." },
+  { "id": "pointer", "files": ["src/pointer.mjs"], "depends_on": [],
+    "covers": ["§13.1"],
+    "scope": "RFC 6901 JSON Pointer: grammar check, segment escaping, and strict resolution against a document (own properties only; array indices without leading zeros)." },
+  { "id": "jcs", "files": ["src/jcs.mjs"], "depends_on": [],
+    "covers": ["§6.5"],
+    "scope": "RFC 8785 canonical JSON serialization of an admitted value." },
+  { "id": "strict-json", "files": ["src/strict-json.mjs"], "depends_on": [],
+    "covers": ["§4.1", "§4.4"],
+    "scope": "A strict RFC 8259 parser that rejects duplicate member names, unpaired surrogates, inexact integers and nesting over 128 levels, and throws Inadmissible with a one-sentence message." },
+  { "id": "admission", "files": ["src/admission.mjs"], "depends_on": ["strict-json"],
+    "covers": ["§4.2", "§4.3", "§4.5", "FR-10"],
+    "scope": "Level 0: admit bytes, text or a parsed value; return a private deep copy that is a JSON object, or throw Inadmissible. Inspect members by property descriptor and never invoke an accessor." },
+  { "id": "locator-grammar", "files": ["src/locator-grammar.mjs"], "depends_on": [],
+    "covers": ["§13.1"],
+    "scope": "The NSC JSONPath profile grammar and the ordered-row-range check, as pure predicates over strings." },
+  { "id": "normalization", "files": ["src/normalization.mjs"], "depends_on": ["types"],
+    "covers": ["§13.3"],
+    "scope": "Static analysis of a normalization sequence over the abstract value: returns a blocker, an advisory, or neither. Must reproduce every vector in the spec table." },
+  { "id": "schema-check", "files": ["src/schema-check.mjs"], "depends_on": ["types"],
+    "covers": ["§3.2", "§5.1", "§5.5", "FR-11"],
+    "scope": "Level 1: call the vendored precompiled schema function and turn each of its errors into one NSC-S01 diagnostic. Does not implement a schema engine." },
+  { "id": "contract-index", "files": ["src/contract-index.mjs"], "depends_on": ["types"],
+    "covers": ["§8.1"],
+    "scope": "Build the per-validation index: entities, artifacts, collections per entity, and each collection's bound artifact." },
+  { "id": "rules-reference", "files": ["src/rules-reference.mjs"], "depends_on": ["types", "contract-index"],
+    "covers": ["§8.1", "FR-101", "FR-102", "FR-103", "FR-104", "FR-105", "FR-106", "FR-109", "FR-111", "FR-121", "FR-202", "FR-204", "FR-305", "FR-307"],
+    "scope": "Level 2 rules about identifiers, references, identity, constraints and artifact binding. One diagnostic per unit of emission, at the stated path." },
+  { "id": "rules-value", "files": ["src/rules-value.mjs"], "depends_on": ["types", "contract-index", "locator-grammar", "normalization"],
+    "covers": ["§8.1", "§12", "§13.2", "§13.4", "§13.5", "§13.6", "FR-107", "FR-108", "FR-112", "FR-114", "FR-120", "FR-201", "FR-203", "FR-205", "FR-206", "FR-207", "FR-302", "FR-303", "FR-304"],
+    "scope": "Level 2 rules about locators, patterns, value constraints, evidence, absence, normalization sequences, and the artifact capabilities of the execution profile." },
+  { "id": "rules-provenance", "files": ["src/rules-provenance.mjs"], "depends_on": ["types", "contract-index", "pointer", "jcs"],
+    "covers": ["§6.5", "FR-116", "FR-117", "FR-301", "FR-306"],
+    "scope": "The contract digest (canonical form without the recorded digest, hashed with the vendored SHA-256) and the Level 2 rules about recorded digests and decision targets." },
+  { "id": "report", "files": ["src/report.mjs"], "depends_on": ["types", "jcs"],
+    "covers": ["§6.2", "§6.3", "§6.4"],
+    "scope": "Assemble a report from diagnostics: ordering, summary counts, both verdicts, the fault report, and canonical serialization." },
+  { "id": "nsc-validator", "files": ["src/nsc-validator.mjs"],
+    "depends_on": ["types", "pointer", "jcs", "strict-json", "admission", "locator-grammar", "normalization", "schema-check", "contract-index", "rules-reference", "rules-value", "rules-provenance", "report"],
+    "covers": ["§3.1", "§6", "§7.1", "§9", "§13", "FR-99", "T-1", "T-2", "T-3", "T-4", "T-5", "T-6", "T-7", "T-8", "T-9", "T-10", "T-11", "T-12", "T-13", "T-14", "T-15", "T-16", "T-17", "T-18", "T-19"],
+    "scope": "The public entry point. Pure assembly: read options without invoking accessors, admit, gate the levels, call the rule modules, build the report, all inside one guard that turns any exception into the fault report. Its tests are the acceptance tests of the whole validator against the fixtures." },
+  { "id": "cli", "files": ["cli/nsc-validate.mjs"], "depends_on": ["nsc-validator"],
+    "covers": ["§7.2", "FR-501", "FR-502", "FR-503"],
+    "scope": "A thin Node.js command-line wrapper: read a file, validate, print the report, set the exit code." },
+  { "id": "playground", "files": ["index.html", "playground/view-model.mjs", "playground/main.mjs"], "depends_on": ["nsc-validator"],
+    "covers": ["§10", "FR-401", "FR-402", "FR-403", "FR-404", "FR-405", "FR-406", "FR-407", "FR-408"],
+    "scope": "A single plain static page to inspect the validator by eye, with a pure view-model function that the tests exercise. No framework, no build step." }
+]
+```

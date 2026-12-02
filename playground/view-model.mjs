@@ -1,9 +1,36 @@
 import { NSCValidator } from '../src/nsc-validator.mjs';
 
 export function toViewModel(report) {
-  const rows = report.diagnostics.map((d) => [d.code, d.class, d.path, d.message]);
+  let verdict;
+  let verdictKey;
+  if (report && report.assessment === 'failed') {
+    verdict = 'ASSESSMENT FAILED';
+    verdictKey = 'failed';
+  } else if (!report || report.valid === false) {
+    verdict = 'INVALID';
+    verdictKey = 'invalid';
+  } else if (report.readiness && report.readiness.status === 'blocked') {
+    verdict = 'VALID, BLOCKED';
+    verdictKey = 'blocked';
+  } else if (report.readiness && report.readiness.status === 'ready') {
+    verdict = 'VALID, READY';
+    verdictKey = 'ready';
+  } else {
+    verdict = 'VALID (not fully assessed)';
+    verdictKey = 'partial';
+  }
+
+  const diagnostics = (report && Array.isArray(report.diagnostics)) ? report.diagnostics : [];
+  const rows = diagnostics.map((d) => [
+    d.code,
+    d.class,
+    d.path === '' ? '(whole document)' : d.path,
+    d.message,
+  ]);
+
   return {
-    verdict: computeVerdict(report),
+    verdict,
+    verdictKey,
     readiness: report.readiness,
     levelReached: report.levelReached,
     summary: {
@@ -20,13 +47,4 @@ export function toViewModel(report) {
     rows,
     raw: NSCValidator.serializeReport(report),
   };
-}
-
-function computeVerdict(report) {
-  if (report && report.assessment === 'failed') return 'ASSESSMENT FAILED';
-  if (!report || report.valid !== true) return 'INVALID';
-  const status = report.readiness && report.readiness.status;
-  if (status === 'blocked') return 'VALID, BLOCKED';
-  if (status === 'ready') return 'VALID, READY';
-  return 'VALID (not fully assessed)';
 }

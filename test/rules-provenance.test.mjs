@@ -1,5 +1,6 @@
 // Pinned test for module `rules-provenance` (src/rules-provenance.mjs).
 // Covers: §6.5 the contract digest, and the rules this module owns: FR-116 FR-117 FR-301 FR-306.
+// v0.3.2 adds §8: FR-117 is decided by resolvePointer from src/pointer.mjs, with no pointer walk in this module.
 // Skips until the module exists.
 import { assert } from './_assert.mjs';
 import { existsSync, readFileSync } from 'node:fs';
@@ -76,4 +77,12 @@ if (existsSync(fileURLToPath(SRC))) {
   assert(run(up).length === 0, '§5.2 FR-116: an uppercase recorded digest matches');
   const whole = fixture(J); whole.provenance.decisions[0].target = ''; whole.provenance.contractSha256 = contractDigest(whole);
   assert(run(whole).length === 0, '§13.1 FR-117: the target "" resolves to the whole contract');
+}
+
+// v0.3.2 §8: this module imports resolvePointer and has no pointer walk of its own (comments removed before checking)
+if (existsSync(fileURLToPath(SRC))) {
+  const code = readFileSync(SRC, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:\\])\/\/.*$/gm, '$1');
+  assert(/import\s*\{[^}]*\bresolvePointer\b[^}]*\}\s*from\s*['"]\.\/pointer\.mjs['"]/.test(code), '§8: rules-provenance imports resolvePointer from ./pointer.mjs');
+  assert(/\bresolvePointer\s*\(/.test(code), '§8 FR-117: rules-provenance calls resolvePointer');
+  assert(!/~[01]/.test(code) && !/\.split\(\s*['"]\/['"]\s*\)/.test(code), '§8: rules-provenance contains no pointer walk of its own');
 }

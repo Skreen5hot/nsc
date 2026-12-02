@@ -1,16 +1,32 @@
-# NSC Validator: build handoff
+# NSC Validator
 
-Everything an agent build loop needs to build the NSC Validator. Copy this folder into a new repository, then build in a throwaway copy of it.
+Checks that a Normalized Source Contract (NSC) is well formed and internally coherent, and whether it is ready for execution. It is a pure, dependency-free ES module that runs unchanged in a browser and in Node.js 20 or later. It reads no source data and never modifies a contract.
 
-| File | Role |
+- **Playground:** https://skreen5hot.github.io/nsc/ (paste or load a contract, press Validate, read the verdict and diagnostics)
+- **Command line:** `node cli/nsc-validate.mjs <contract.json> --pretty`
+- **Library:** `import { NSCValidator } from './src/nsc-validator.mjs'`, then `NSCValidator.validate(input)`
+- **Tests:** `node test/run.mjs`
+
+A report gives three things: `valid` (the contract conforms), `readiness.status` (it can be executed under profile `nsc-exec/1`), and advisories (what remains unverified). `assessment: "failed"` means the validator itself failed and says nothing about the contract.
+
+## What is in this repository
+
+| Path | Role |
 | --- | --- |
-| `docs/NSC-VAL-V0.3.1-SPEC.md` | The specification the build is gated against |
+| `src/` | The validator: 14 modules, built by IntegratedAgent from the specification |
+| `cli/`, `index.html`, `playground/` | The command-line wrapper and the playground |
+| `docs/NSC-VAL-V0.3.2-SPEC.md` | The specification the build is gated against |
 | `docs/IMPLEMENTATION-PLAN.md` | The accepted plan: 16 modules in a `modules` block |
-| `docs/NSC Validator Specification (NSC-VAL) v0.3.md` | The earlier v0.3 edition, for reference only; the build does not use it |
+| `docs/NSC-VAL-V0.3.1-SPEC.md`, `docs/NSC Validator Specification (NSC-VAL) v0.3.md` | Earlier editions, for reference only |
 | `vendor/` | The precompiled schema function and SHA-256, pinned in `vendor/PROVENANCE.md` |
 | `schema/` | NSC JSON Schema `1.0-draft.3` |
-| `test/run.mjs`, `test/_assert.mjs` | The seeded test runner |
-| `test/fixtures/` | Four contracts and `expected.json` |
+| `test/` | One human-ratified pinned test per module, the pinned acceptance test, the runner, and `fixtures/` |
+
+## Status
+
+The first build passed its 16 pinned tests, an independent held-out conformance suite, and a comparison against a separate reference implementation over 100,000 mutated contracts with no difference in any verdict. Specification v0.3.2 records three clarifications that comparison surfaced and asks for two modules to be rebuilt (see "Rebuilding for v0.3.2").
+
+Not yet verified: byte-identical reports across browsers, and contracts emitted by real producers.
 
 ## Running the build with IntegratedAgent
 
@@ -21,22 +37,34 @@ git worktree add ../nsc-build -b ia-build
 
 python IA/runtime/daemon.py \
   --build   docs/IMPLEMENTATION-PLAN.md \
-  --spec    docs/NSC-VAL-V0.3.1-SPEC.md \
+  --spec    docs/NSC-VAL-V0.3.2-SPEC.md \
   --workspace ../nsc-build \
   --authority "<your name>" \
   --containment docker --image node:20-alpine \
   --test-command "node test/run.mjs" --test-dir test \
-  --dispatch-timeout 1800 --judge-budget 1.0 \
+  --dispatch-timeout 1800 --budget 3.0 --judge-budget 1.0 \
   --architect --architecture-file ../nsc-arch.json
 ```
 
 - `--architect` is required, not optional. IA gives each module only spec sections 1 to 5 plus the sections it covers, so most leaf modules never see the export table in section 8. The architect reads the whole spec and declares every module's exports up front.
 - `--architecture-file` saves those interfaces, so a `--resume` builds to the same ones instead of authoring new ones.
+- `--budget 3.0` raises the writer's per-call cap. The largest rule module (`rules-reference`) exceeded the default in the first build, and IA reports that only as a bare `RuntimeError`.
 - `--judge-budget 1.0` raises the judge's per-verdict cap from 0.30 USD. The entry module imports 13 others and its judge prompt exceeds the default.
 - Add `--model opus` for a stronger writer and judge, and `--resume` to continue a partial build.
 - Keep the workspace outside a synced folder such as OneDrive, to avoid file locks during writes.
 
 These flags were checked against `runtime/daemon.py` on IntegratedAgent `main` at commit 231a795.
+
+## Rebuilding for v0.3.2
+
+Two modules change in v0.3.2. Their pinned tests are already updated, so the suite fails until they are rebuilt.
+
+| Module | Why | Delete before rebuilding |
+| --- | --- | --- |
+| `rules-provenance` | It must call `resolvePointer` from `src/pointer.mjs` and not carry its own pointer walk | `src/rules-provenance.mjs` |
+| `playground` | Usable on a phone: viewport, one small style block, a verdict banner, pretty-printed fixtures that validate on load | `index.html`, `playground/view-model.mjs`, `playground/main.mjs` |
+
+Delete those four files in the build workspace, then run the build command above with `--resume`, which skips every module whose files still exist. Do not delete or edit anything under `test/`.
 
 ## What to expect
 
@@ -76,5 +104,7 @@ The automated playground test covers the view model and the page's structure (§
 Every module has a human-ratified test, `test/<module id>.test.mjs`, so the loop writes source only and each module is a verified build. Each test skips until its module's file exists, because the runner imports every test on every build step. With nothing built, `node test/run.mjs` prints `0 passed, 0 failed`.
 
 All 16 are required, not just the important ones. With `--architect`, IntegratedAgent (at `main` 231a795) refuses a module that writes its own test: the test file is not among the module's planned `files`, and a leaf module's architecture forbids importing `src/`.
+
+`test/acceptance.test.mjs` is a seventeenth pinned test. It was developed against a separate reference implementation that no build has seen, so it checks the whole validator independently of the per-module tests. It belongs to no module and records nothing until `src/nsc-validator.mjs` exists.
 
 Change a pinned test only with a new ratification. A wrong pinned test blocks a correct module, or lets a wrong one through.

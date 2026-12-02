@@ -1,5 +1,5 @@
 # Publishes the repository root (index.html, playground/, src/, vendor/, test/fixtures/) to GitHub Pages
-# on every push to main. The site is static: no build step.
+# on every push to main, but only after the pinned tests pass. The site is static: no build step.
 name: Deploy playground to GitHub Pages
 
 on:
@@ -17,7 +17,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node test/run.mjs
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages

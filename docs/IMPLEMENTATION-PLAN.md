@@ -1,8 +1,8 @@
 # NSC Validator: implementation plan
 
-Accepted plan for building the NSC Validator from `NSC-VAL-V0.3.1-SPEC.md`. One module per unit, leaf modules first. Each module imports its dependencies by name and does not re-implement them.
+Accepted plan for building the NSC Validator from `NSC-VAL-V0.3.2-SPEC.md`. One module per unit, leaf modules first. Each module imports its dependencies by name and does not re-implement them.
 
-Already in the workspace and not to be rebuilt: `vendor/nsc-schema-validate.mjs`, `vendor/sha256.mjs`, `schema/`, `test/run.mjs`, `test/_assert.mjs`, `test/fixtures/`.
+Already in the workspace and not to be rebuilt: `vendor/nsc-schema-validate.mjs`, `vendor/sha256.mjs`, `schema/`, `test/run.mjs`, `test/_assert.mjs`, `test/fixtures/`, `test/acceptance.test.mjs`.
 
 Test command: `node test/run.mjs`. Test directory: `test`.
 
@@ -55,7 +55,7 @@ Test command: `node test/run.mjs`. Test directory: `test`.
     "covers": ["§7.2", "FR-501", "FR-502", "FR-503"],
     "scope": "A thin Node.js command-line wrapper: read a file, validate, print the report, set the exit code." },
   { "id": "playground", "files": ["index.html", "playground/view-model.mjs", "playground/main.mjs"], "depends_on": ["nsc-validator"],
-    "covers": ["§10", "FR-401", "FR-402", "FR-403", "FR-404", "FR-405", "FR-406", "FR-407", "FR-408"],
+    "covers": ["§10", "FR-401", "FR-402", "FR-403", "FR-404", "FR-405", "FR-406", "FR-407", "FR-408", "FR-409", "FR-410", "FR-411", "FR-412", "FR-413", "FR-414"],
     "scope": "A single plain static page to inspect the validator by eye, with a pure view-model function that the tests exercise. No framework, no build step." }
 ]
 ```

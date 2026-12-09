@@ -1,16 +1,18 @@
 // Pinned test for module `playground` (index.html, playground/view-model.mjs, playground/main.mjs).
 // Covers: §10 FR-401 FR-402 FR-403 FR-404 FR-405 FR-406 FR-407 FR-408 FR-409 FR-410 FR-411 FR-412 FR-413 FR-414 (spec v0.3.2). The pure view model is exercised directly; index.html is checked for each
 // element id §10 names; main.mjs is checked by reading its text, since tests have no DOM.
-// Skips until playground/view-model.mjs exists.
+// Skips until playground/view-model.mjs and src/nsc-validator.mjs both exist (the view model imports the
+// validator, and a rebuild may remove the validator while the playground's files remain).
 import { assert } from './_assert.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const VM = new URL('../playground/view-model.mjs', import.meta.url);
+const SRC = new URL('../src/nsc-validator.mjs', import.meta.url);
 
-if (existsSync(fileURLToPath(VM))) {
+if (existsSync(fileURLToPath(VM)) && existsSync(fileURLToPath(SRC))) {
   const { toViewModel } = await import(VM.href);
-  const { NSCValidator: V } = await import(new URL('../src/nsc-validator.mjs', import.meta.url).href);
+  const { NSCValidator: V } = await import(SRC.href);
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
   const fixtureText = (n) => readFileSync(new URL('./fixtures/' + n, import.meta.url), 'utf8');
   const thrower = new Proxy({}, { get() { throw new Error('trap'); }, getOwnPropertyDescriptor() { throw new Error('trap'); },

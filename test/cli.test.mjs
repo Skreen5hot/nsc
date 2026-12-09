@@ -1,7 +1,8 @@
 // Pinned test for module `cli` (cli/nsc-validate.mjs).
 // Covers: §7.2 FR-501 output, FR-502 exit codes, FR-503 --max-level and --pretty. Runs the script with the
 // same Node binary that runs the tests. Exit code 3 (assessment failed) cannot be produced from a file and
-// is not exercised. Skips until the script exists. Temporary files go to the OS temp directory, never fixtures.
+// is not exercised. Skips until the script and src/nsc-validator.mjs both exist (a rebuild may remove the
+// validator while the script remains). Temporary files go to the OS temp directory, never fixtures.
 import { assert } from './_assert.mjs';
 import { existsSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -10,9 +11,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const CLI = fileURLToPath(new URL('../cli/nsc-validate.mjs', import.meta.url));
+const SRC = new URL('../src/nsc-validator.mjs', import.meta.url);
 
-if (existsSync(CLI)) {
-  const { NSCValidator: V } = await import(new URL('../src/nsc-validator.mjs', import.meta.url).href);
+if (existsSync(CLI) && existsSync(fileURLToPath(SRC))) {
+  const { NSCValidator: V } = await import(SRC.href);
   const fx = (n) => fileURLToPath(new URL('./fixtures/' + n, import.meta.url));
   const parse = (t) => { try { return JSON.parse(t); } catch { return {}; } };
   const bytesOf = (f) => new Uint8Array(readFileSync(f));

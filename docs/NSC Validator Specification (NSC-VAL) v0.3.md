@@ -256,7 +256,7 @@ A blocker marks a valid contract that does not satisfy a capability of Annex A. 
 | NSC-A04 | The normalization sequence can execute but ends in a shape or type inconsistent with the declared kind or cardinality (Annex B.3). Not reported when X06 is. | Attribute |
 | NSC-A05 | An entity has `provisional` identity. | Entity |
 | NSC-A06 | A source artifact records no `sha256`. | Artifact |
-| NSC-A07 | An entity has `observation` identity and states no `collisionPolicy`. What happens when two records receive the same identifier is not stated. | Entity |
+| NSC-A07 | An entity has `observation` identity and states no `collisionPolicy`. When no policy is stated, `report` applies (Annex B.7). | Entity |
 
 A06 and R16 concern the presence and self-consistency of digests. The validator cannot verify an artifact digest against artifact bytes.
 
@@ -489,8 +489,8 @@ This specification is ratified for build. On 2026-12-02 the architect accepted d
 | G1 | The architect has ratified or amended decisions D1 to D19 | Closed 2026-12-02: all nineteen accepted | Architect |
 | G2 | NSC schema `1.0-draft.3` is ratified as the schema this validator binds | Closed 2026-12-02: draft 3 accepted | Architect |
 | G3 | The semantics in Annex B have an owner: an NSC Specification exists, or Annex B is accepted as the interim owner | Closed 2026-12-02: Annex B accepted as interim owner | Architect |
-| G4 | Identity semantics N1 to N3 are settled: what an observation identifier identifies, and how duplicates differ from collisions | Partly closed 2026-12-02: the identifier names the record (Annex B.7). The derivation recipe and the duplicate rule remain, and are needed only at execution | Architect, in the NSC Specification |
-| G5 | C21 passes: real contracts from the Jira fields reader and the BIBSS NSC adapter are valid and ready | Open; neither producer exists | Building the producers |
+| G4 | Identity semantics N1 to N3 are settled: what an observation identifier identifies, and how duplicates differ from collisions | N2 and N3 settled (D20, D21). N1, the derivation recipe, remains | Architect, in the NSC Specification |
+| G5 | C21 passes: real contracts from the Jira fields reader and the BIBSS NSC adapter are valid and ready | Open. The BIBSS-to-NSC producer exists (NSC-GEN, `Skreen5hot/cism2nsc`); the Jira fields reader does not | Building the producers |
 | G6 | Annex A is confirmed against the RML step: every locator and operation the profile admits is shown to translate | Open; the RML step is not designed | Designing the RML mapping step |
 | G7 | C20 passes: golden reports reproduce in three browsers and Node.js | Open | A browser test harness |
 
@@ -507,7 +507,7 @@ Between the stages, a change to a rule is a version change to this specification
 
 ### 10.3 Decisions
 
-The architect accepted D1 to D19, and then D20, on 2026-12-02. The reviewer's column records the recommendation made before that.
+The architect accepted D1 to D19, and then D20, on 2026-12-02, and D21 on 2026-12-08. The reviewer's column records the recommendation made before that.
 
 | # | Decision | v0.3 position | Reviewer |
 | --- | --- | --- | --- |
@@ -531,6 +531,7 @@ The architect accepted D1 to D19, and then D20, on 2026-12-02. The reviewer's co
 | D18 | A string result is admissible for every kind except `object`: the declared kind supplies the lexical interpretation | New in v0.3; interim semantic in Annex B.3 | Flagged the ambiguity |
 | D19 | Two-stage ratification (section 10.2) | New in v0.3 | Not reviewed |
 | D20 | An NSC identifier names the record, not the entity the record is about. The NSC is about data; entity identity belongs to the semantic layer | Decided by the architect after v0.3; recorded in Annex B.7 | Not reviewed |
+| D21 | Observations of one entity with equal identifiers are one record, repeated when they agree and in collision when they do not. `identity.collisionPolicy` governs a collision and means `report` when absent. A processor retains at most one record per identifier, keeps every observation and never chooses between conflicting outcomes. Unresolved references and collisions under `error` stop publication only through their `validation` flags. Run-time collisions are `NSC-E01` | Accepted by the architect 2026-12-08, with corrections; recorded in Annex B.7 (decision record: `docs/NSC-D21-IDENTITY.md`) | Not reviewed |
 
 ## 11. Non-goals and dependencies
 
@@ -550,9 +551,9 @@ These belong to the NSC Specification. Until it exists, each has the interim pos
 | --- | --- | --- | --- |
 | N1 | Identity generation: inputs, canonicalization, ordering and algorithm for `composite`, `observation` and `provisional` | Schema rules and R09 only | G4 |
 | N2 | What an observation identifier identifies. The source record, the observation it represents and the entity it is about are three different things, and a hash of attribute values, of record position, or of a business key each picks a different one | Settled by D20: the identifier names the record (Annex B.7). A07 notes a missing `collisionPolicy` and claims nothing about collisions | G4 |
-| N3 | Duplicate observation versus identity collision: one Jira user under many issues is the first, not the second | Not checked | G4 |
+| N3 | Duplicate observation versus identity collision: one Jira user under many issues is the first, not the second | Settled by D21 (Annex B.7, I-5 to I-9) | G4 |
 | N4 | Reference resolution for non-direct targets | Unsupported by `nsc-exec/1` (X02) | G6 |
-| N5 | Unit of complete accounting: source records, collection matches, observations and entities are four different counts | Assumed per collection match; Level 3 deferred | G3 |
+| N5 | Unit of complete accounting: source records, collection matches, observations and entities are four different counts | Per collection match, with records, repeated observations and records in collision reported per entity (Annex B.7, I-11). Level 3 deferred | G3 |
 | N6 | Locator grammars and evaluation | Annex B.1, B.2 | G3 |
 | N7 | Normalization operation signatures, and whether a declared kind interprets a string result | Annex B.3; decision D18 | G3 |
 | N8 | Cardinality, absence and evidence semantics | Annex B.4, B.6 | G3 |
@@ -727,24 +728,129 @@ Every evidence statistic describes source values **before normalization**. Cardi
 
 ### B.7 Identity
 
-*Added 2026-12-02 by decision D20, after ratification for build. It changes no rule, no schema member and no report member.*
+*Added 2026-12-02 by decision D20. Amended 2026-12-08 by decision D21. It changes no rule, no schema member and no
+report member.*
 
-An NSC identifier names a **record**: one normalized observation of the source. It does not name the thing the record is about. The NSC is about data. Whether two records concern the same real-world entity is a semantic question, and it is answered downstream in the Semantic Data Dictionary, never in a contract.
+An NSC identifier names a **record**. It does not name the thing the record is about. The NSC is about data. Whether
+two records concern the same real-world entity is a semantic question, and it is answered downstream in the
+Semantic Data Dictionary, never in a contract.
 
-| Strategy | The identifier is | Two records with identical values are |
+**Terms.**
+
+| Term | Meaning |
+| --- | --- |
+| Match | One node or row that a collection's locator selects in its bound artifact |
+| Observation | A match classified `observation`: its attributes were located, normalized and accepted |
+| Record | What an identifier names. A record has one or more observations |
+| Identifier | The value the entity's identity strategy gives an observation |
+| Stated outcome | What one observation states for one attribute: a sequence of values, or a statement of no value (I-5) |
+
+An extract can show the same record more than once. A Jira search result writes the project inside every issue:
+2000 issues give 2000 matches and 2000 observations of a handful of project records.
+
+**Identity strategies.**
+
+| Strategy | The identifier is | Two observations with equal identifiers are |
 | --- | --- | --- |
-| `direct` | A key the source assigned, held in one attribute | Not possible: the key differs |
-| `composite` | A key the source assigned across several attributes | Not possible: the key differs |
-| `observation` | Derived from the values of the chosen components | One record, by the contract's declaration |
-| `provisional` | The record's position in its artifact | Two records |
+| `direct` | A key the source assigned, held in one attribute | One record: repeated when they agree, in collision when they do not |
+| `composite` | A key the source assigned across several attributes | One record: repeated when they agree, in collision when they do not |
+| `observation` | Derived from the values of the chosen components | One record, by the contract's declaration. In collision when they disagree on an attribute outside the components |
+| `provisional` | The collection match: its collection and its location in the artifact. How it is serialized stays under N1 | Not possible: every collection match has its own identifier |
 
-Consequences:
+A `provisional` identifier is scoped to the collection match. Two collections of one entity that select the same
+node give two provisional identifiers, one for each match.
+
+**Scope and equality.**
+
+| # | Statement |
+| --- | --- |
+| I-1 | An identifier is unique within one entity of one contract. Two observations of the same entity with equal identifiers are observations of one record, whichever collection selected them and wherever in the artifacts they lie. Equal identifiers in two different entities are unrelated. |
+| I-2 | Under `direct` identity, two identifiers are equal when the final normalized values of the component are equal. Under `composite`, when every component is equal, taken in the declared order. Under `observation`, when the derived identifiers are equal; the recipe that derives them is N1 and remains open. Under `provisional`, never. |
+
+**One record, every observation.**
+
+| # | Statement |
+| --- | --- |
+| I-3 | A processor MUST retain at most one record for each identifier: exactly one, unless I-9 rejects its matches. It MUST NOT emit a second record, or mint a second identifier, for a later observation of it. Whether retained records are published is governed by I-10 and I-14. |
+| I-4 | Every observation of a record MUST stay recoverable, from the processor's output or from its run report, with its location: the artifact id, and the JSON Pointer of the match or its data row number. |
+
+**Agreement.**
+
+| # | Statement |
+| --- | --- |
+| I-5 | In one observation an attribute either has *no observation* (the absence action `no-observation` applied) or has a *stated outcome*: anything else the absence policy and the normalization leave, a statement of no value included. |
+| I-6 | Two observations **agree** on an attribute when at least one of them has no observation of it, or when their stated outcomes are equal. A missing statement contradicts nothing. A statement of no value contradicts a value. |
+| I-7 | Stated outcomes are equal when they are of the same sort and, for values, the same sequence: the same number of values, equal pairwise in order. Values are compared after normalization and by kind: `string`, `uri`, `date`, `time`, `datetime` and `binary` as strings, code point for code point; `integer` and `decimal` by numeric value; `boolean` by value; `object` by its RFC 8785 canonical form; `reference` by I-2. |
+| I-8 | A record with more than one observation is **repeated** when all its observations agree on every attribute. It is **in collision** when two of its observations disagree on at least one attribute. Identity components cannot disagree. |
+
+**What governs a collision.** The `collisionPolicy` of the record's entity. An absent `collisionPolicy` means
+`report`.
+
+| # | Policy | The processor |
+| --- | --- | --- |
+| I-9 | `error` | Classifies every match of that identifier `rejected` and retains no record for it. Reports the collision at error severity, and keeps the diagnostic and the evidence (I-4, I-12) |
+| | `report` | Retains one record that carries every distinct stated outcome of each attribute, each one a sequence of values or a statement of no value, and each tied to the observations that stated it. Distinct outcomes are kept as sequences, not flattened into one set of values. Reports the collision at warning severity |
+| | `allow` | Does as for `report`, without the diagnostic. The counts of I-11 still show the collision |
+| | Any | MUST NOT choose among conflicting outcomes. There is no first, last or most frequent winner |
+
+A repeated record is never an error under any policy. It is counted (I-11) and nothing more is reported for it.
+
+| # | Statement |
+| --- | --- |
+| I-10 | `validation.failOnIdentityCollision`, when `true`, makes a run fail when any entity whose policy is `error` has a record in collision: the run report is completed and no output is published. When `false` or absent, the run continues with those matches rejected. The policies `report` and `allow` do not themselves cause an identity-collision failure. |
+
+**Accounting and reporting.**
+
+| # | Statement |
+| --- | --- |
+| I-11 | The unit of complete accounting stays the collection match (N5). For each collection: matches = observations + transport artifacts + rejected. A run report MUST also give, for each entity: **records**; **repeated observations**, which is observations minus records; and **records in collision**. |
+| I-12 | A collision diagnostic has the code `NSC-E01`. It names the entity, the identifier, the policy applied and the number of observations. For each attribute in disagreement it lists every distinct stated outcome with the count of observations that stated it and their locations. It MAY shorten a list of locations when it gives the exact count; I-4 still holds for the full list. Records, counts and diagnostics MUST NOT depend on the order in which matches are read: distinct outcomes are listed by position of first match, by collection in contract order and then by position in the artifact. |
+
+**Cardinality.**
+
+| # | Statement |
+| --- | --- |
+| I-13 | Cardinality constrains each accepted observation, before observations are folded into a record. Under `report` or `allow`, a folded record may retain several conflicting outcomes of an attribute even when the attribute has `max: 1`. Each outcome and its supporting observations MUST stay recoverable. A consumer MUST NOT select a winner, or discard outcomes, to satisfy that maximum. |
+
+**References.** A `reference` resolves when a retained record of the target entity has an identifier equal to the
+reference's final normalized value. References are resolved after collisions are disposed of. A record in collision
+under `report` or `allow` is still one record, and references to it resolve. A record whose matches were rejected
+under `error` does not exist, and references to it are unresolved. Nothing about the target is copied onto the
+referring record.
+
+| # | Statement |
+| --- | --- |
+| I-14 | The effects of a collision and of an unresolved reference are these, and only these: |
+
+| Condition | Effect |
+| --- | --- |
+| A collision under `error` | The matches of that identifier are rejected (I-9). The diagnostic and the evidence are kept |
+| Such a collision, with `failOnIdentityCollision: true` | The run report is completed. No output is published |
+| An unresolved reference, with `failOnUnresolvedReference: true` | The run report is completed. No output is published |
+| An unresolved reference, with `failOnUnresolvedReference: false` | The run continues. The unresolved key and its location are kept. No target is invented and no resolved link is emitted |
+
+Both flags are about publication. An unresolved reference does not reject the referring observation, and no cascade
+of rejections follows from either failure. Either failure condition prevents publication, and a flag that is
+`false` cannot override another flag that is `true`. `failOnUnresolvedReference` is required by the schema, so it
+has no meaning for "absent".
+
+**Codes.** A finding made while running a contract against data is not a validator finding and is not part of a
+ValidationReport. Such findings take codes in the execution class `E`. `NSC-E01` is an identity collision (I-12).
+
+**Consequences.**
 
 - A `reference` links a record to a record through a source-assigned key. It asserts nothing about entities.
-- `provisional` identifiers do not survive a new extract, which is what NSC-A05 reports. They never merge rows.
-- A producer facing a source with no key defaults to `provisional`. The result is valid and ready, and a user who knows more upgrades it to `observation`, `direct` or `composite`.
+- Records fold on the source's key and on nothing else. Two records with different keys are two records however
+  alike they are; whether they are the same thing is for the Semantic Data Dictionary.
+- The NSC never says which of two conflicting values is right. It says that both were stated, and where.
+- `provisional` identifiers do not survive a new extract, which is what NSC-A05 reports. They never repeat and never
+  collide.
+- A producer facing a source with no key defaults to `provisional`. The result is valid and ready, and a user who
+  knows more upgrades it to `observation`, `direct` or `composite`.
 
-Still open, and needed only to execute a contract (gate G4): the exact recipe for a derived identifier, meaning the canonical form of component values, their order and the algorithm inputs (N1); and the rule that separates a repeated record from a collision (N3).
+**Still open (gate G4).** The exact recipe for a derived identifier: the canonical form of component values, their
+order and the algorithm inputs (N1). It is needed only by `composite`, `observation` and `provisional` identity. A
+contract whose entities all have `direct` identity can be executed without it.
 
 ## Annex C. Disposition of the second review
 

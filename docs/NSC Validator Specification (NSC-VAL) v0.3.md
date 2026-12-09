@@ -507,7 +507,7 @@ Between the stages, a change to a rule is a version change to this specification
 
 ### 10.3 Decisions
 
-The architect accepted D1 to D19, and then D20, on 2026-12-02, and D21 on 2026-12-08. The reviewer's column records the recommendation made before that.
+The architect accepted D1 to D19, and then D20, on 2026-12-02, and D21 on 2026-12-08, and D22 and D23 on 2026-12-09. The reviewer's column records the recommendation made before that.
 
 | # | Decision | v0.3 position | Reviewer |
 | --- | --- | --- | --- |
@@ -532,6 +532,8 @@ The architect accepted D1 to D19, and then D20, on 2026-12-02, and D21 on 2026-1
 | D19 | Two-stage ratification (section 10.2) | New in v0.3 | Not reviewed |
 | D20 | An NSC identifier names the record, not the entity the record is about. The NSC is about data; entity identity belongs to the semantic layer | Decided by the architect after v0.3; recorded in Annex B.7 | Not reviewed |
 | D21 | Observations of one entity with equal identifiers are one record, repeated when they agree and in collision when they do not. `identity.collisionPolicy` governs a collision and means `report` when absent. A processor retains at most one record per identifier, keeps every observation and never chooses between conflicting outcomes. Unresolved references and collisions under `error` stop publication only through their `validation` flags. Run-time collisions are `NSC-E01` | Accepted by the architect 2026-12-08, with corrections; recorded in Annex B.7 (decision record: `docs/NSC-D21-IDENTITY.md`) | Not reviewed |
+| D22 | A `null` node at a collection's path is not a collection match: it selects no record, as an absent member does. A value locator that steps through a `null` object finds its member missing | Decided by the architect 2026-12-09, asked by NSC-GEN; recorded in Annex B.7 (I-15) and B.2 | Not reviewed |
+| D23 | Each value of a `reference` with max `*` resolves on its own, and I-14 applies value by value | Decided by the architect 2026-12-09, asked by NSC-GEN; recorded in Annex B.7 (I-16) | Not reviewed |
 
 ## 11. Non-goals and dependencies
 
@@ -553,7 +555,7 @@ These belong to the NSC Specification. Until it exists, each has the interim pos
 | N2 | What an observation identifier identifies. The source record, the observation it represents and the entity it is about are three different things, and a hash of attribute values, of record position, or of a business key each picks a different one | Settled by D20: the identifier names the record (Annex B.7). A07 notes a missing `collisionPolicy` and claims nothing about collisions | G4 |
 | N3 | Duplicate observation versus identity collision: one Jira user under many issues is the first, not the second | Settled by D21 (Annex B.7, I-5 to I-9) | G4 |
 | N4 | Reference resolution for non-direct targets | Unsupported by `nsc-exec/1` (X02) | G6 |
-| N5 | Unit of complete accounting: source records, collection matches, observations and entities are four different counts | Per collection match, with records, repeated observations and records in collision reported per entity (Annex B.7, I-11). Level 3 deferred | G3 |
+| N5 | Unit of complete accounting: source records, collection matches, observations and entities are four different counts | Per collection match, with records, repeated observations and records in collision reported per entity (Annex B.7, I-11). A `null` node is not a match (D22, I-15). Level 3 deferred | G3 |
 | N6 | Locator grammars and evaluation | Annex B.1, B.2 | G3 |
 | N7 | Normalization operation signatures, and whether a declared kind interprets a string result | Annex B.3; decision D18 | G3 |
 | N8 | Cardinality, absence and evidence semantics | Annex B.4, B.6 | G3 |
@@ -659,6 +661,8 @@ A value locator is evaluated with one record of its collection as the root. `$.k
 | `rows` | `column`, `sql-column` |
 
 Locators inside classification predicates are value locators of their collection.
+
+A value locator that steps through a `null` object finds its member missing, as it would through an absent one: `$.fields.assignee.accountId` on an issue whose `assignee` is `null` meets the attribute's `missing` action (D22).
 
 ### B.3 Normalization operations
 
@@ -833,6 +837,13 @@ Both flags are about publication. An unresolved reference does not reject the re
 of rejections follows from either failure. Either failure condition prevents publication, and a flag that is
 `false` cannot override another flag that is `true`. `failOnUnresolvedReference` is required by the schema, so it
 has no meaning for "absent".
+
+**Null matches and references with several values.** *Added 2026-12-09 by decisions D22 and D23.*
+
+| # | Statement |
+| --- | --- |
+| I-15 | A collection match is a node the collection's locator selects that is not `null`. A `null` node at a collection's path selects no record, exactly as an absent member does, or a `null` higher up the path (`"fields": null`). It is not a match, an observation, a transport artifact or a rejection, and I-11 does not count it. What the referring record states is its own attribute's business: a value locator through the `null` object finds its member missing (B.2). |
+| I-16 | A `reference` with max `*` holds a sequence of keys. Each value resolves on its own, by the References paragraph above. A value that does not resolve keeps its key and its position in the sequence; the values that resolve are linked. I-14 applies value by value: with `failOnUnresolvedReference: true` any unresolved value stops publication, and with `false` the run continues and only that value has no link. The sequence keeps the order and the repeats the source stated (I-7). |
 
 **Codes.** A finding made while running a contract against data is not a validator finding and is not part of a
 ValidationReport. Such findings take codes in the execution class `E`. `NSC-E01` is an identity collision (I-12).

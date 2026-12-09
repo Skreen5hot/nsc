@@ -1,6 +1,6 @@
 # NSC Validator: implementation plan
 
-Accepted plan for building the NSC Validator from `NSC-VAL-V0.3.2-SPEC.md`. One module per unit, leaf modules first. Each module imports its dependencies by name and does not re-implement them.
+Accepted plan for building the NSC Validator from `NSC-VAL-V0.3.3-SPEC.md`. One module per unit, leaf modules first. Each module imports its dependencies by name and does not re-implement them.
 
 Already in the workspace and not to be rebuilt: `vendor/nsc-schema-validate.mjs`, `vendor/sha256.mjs`, `schema/`, `test/run.mjs`, `test/_assert.mjs`, `test/fixtures/`, `test/acceptance.test.mjs`.
 
@@ -39,7 +39,7 @@ Test command: `node test/run.mjs`. Test directory: `test`.
     "covers": ["§8.1", "FR-101", "FR-102", "FR-103", "FR-104", "FR-105", "FR-106", "FR-109", "FR-111", "FR-121", "FR-202", "FR-204", "FR-305", "FR-307"],
     "scope": "Level 2 rules about identifiers, references, identity, constraints and artifact binding. One diagnostic per unit of emission, at the stated path." },
   { "id": "rules-value", "files": ["src/rules-value.mjs"], "depends_on": ["types", "contract-index", "locator-grammar", "normalization"],
-    "covers": ["§8.1", "§12", "§13.2", "§13.4", "§13.5", "§13.6", "FR-107", "FR-108", "FR-112", "FR-114", "FR-120", "FR-201", "FR-203", "FR-205", "FR-206", "FR-207", "FR-302", "FR-303", "FR-304"],
+    "covers": ["§8.1", "§12", "§13.2", "§13.4", "§13.5", "§13.6", "§13.8", "FR-107", "FR-108", "FR-112", "FR-114", "FR-120", "FR-201", "FR-203", "FR-205", "FR-206", "FR-207", "FR-302", "FR-303", "FR-304"],
     "scope": "Level 2 rules about locators, patterns, value constraints, evidence, absence, normalization sequences, and the artifact capabilities of the execution profile." },
   { "id": "rules-provenance", "files": ["src/rules-provenance.mjs"], "depends_on": ["types", "contract-index", "pointer", "jcs"],
     "covers": ["§6.5", "§8", "§13.1", "FR-116", "FR-117", "FR-301", "FR-306"],
@@ -49,7 +49,7 @@ Test command: `node test/run.mjs`. Test directory: `test`.
     "scope": "Assemble a report from diagnostics: ordering, summary counts, both verdicts, the fault report, and canonical serialization." },
   { "id": "nsc-validator", "files": ["src/nsc-validator.mjs"],
     "depends_on": ["types", "pointer", "jcs", "strict-json", "admission", "locator-grammar", "normalization", "schema-check", "contract-index", "rules-reference", "rules-value", "rules-provenance", "report"],
-    "covers": ["§3.1", "§6", "§7.1", "§9", "§13", "FR-99", "T-1", "T-2", "T-3", "T-4", "T-5", "T-6", "T-7", "T-8", "T-9", "T-10", "T-11", "T-12", "T-13", "T-14", "T-15", "T-16", "T-17", "T-18", "T-19"],
+    "covers": ["§3.1", "§3.3", "§6", "§7.1", "§9", "§13", "FR-99", "T-1", "T-2", "T-3", "T-4", "T-5", "T-6", "T-7", "T-8", "T-9", "T-10", "T-11", "T-12", "T-13", "T-14", "T-15", "T-16", "T-17", "T-18", "T-19", "T-20"],
     "scope": "The public entry point. Pure assembly: read options without invoking accessors, admit, gate the levels, call the rule modules, build the report, all inside one guard that turns any exception into the fault report. Its tests are the acceptance tests of the whole validator against the fixtures." },
   { "id": "cli", "files": ["cli/nsc-validate.mjs"], "depends_on": ["nsc-validator"],
     "covers": ["§7.2", "FR-501", "FR-502", "FR-503"],

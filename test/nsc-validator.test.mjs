@@ -1,5 +1,5 @@
 // Pinned acceptance test for module `nsc-validator` (src/nsc-validator.mjs): the whole validator.
-// Covers: §3.1 §6 §7.1 §9 §13 FR-99 and the conformance groups T-1 to T-19, written against NSCValidator only.
+// Covers: §3.1 §3.3 §6 §7.1 §9 §13 FR-99 and the conformance groups T-1 to T-20, written against NSCValidator only.
 // Message wording is never asserted (§9.1). Skips until the module exists (the runner imports every test each step).
 import { assert } from './_assert.mjs';
 import { existsSync, readFileSync } from 'node:fs';
@@ -44,6 +44,7 @@ if (existsSync(fileURLToPath(SRC))) {
   // §7.1 the public object
   assert(V && typeof V.validate === 'function' && typeof V.hash === 'function' && typeof V.serializeReport === 'function', '§7.1: NSCValidator exposes validate, hash, serializeReport');
   assert(typeof V.build === 'string' && V.build.length > 0, '§7.1: NSCValidator.build is a non-empty string');
+  assert(V.build === 'nsc-validator/1.1.0', `§3.3: NSCValidator.build is nsc-validator/1.1.0; got ${JSON.stringify(V.build)}`);
   assert(V.schemaVersion === '1.0-draft.3' && V.schemaSha256 === SCHEMA_SHA, '§7.1 §3.2: schemaVersion and schemaSha256');
 
   // ---- T-1, T-2, T-3: the fixtures match expected.json -------------------------------------------
@@ -394,6 +395,35 @@ if (existsSync(fileURLToPath(SRC))) {
     for (const o of opts) {
       const r = validate(input, o);
       assert(r && (r.assessment === 'completed' || r.assessment === 'failed'), 'T-19: arbitrary input and options give a report');
+    }
+  }
+
+  // ---- T-20: temporal enum values (§13.8), through the whole validator ------------------------------
+  // T-20 vectors (§13.8): [kind, values in the form, values not in the form]
+  const TEMPORAL = [
+    ['date', ['2024-01-15', '2024-02-29', '2000-02-29', '0001-01-01', '9999-12-31'],
+      ['2023-02-29', '1900-02-29', '2024-04-31', '2024-13-01', '2024-00-10', '2024-01-00', '0000-01-01', '2024-1-15', '20240115',
+        '2024-01-15Z', '2024-01-15+01:00', '2024-01-15T00:00:00Z', ' 2024-01-15', '\uFF12\uFF10\uFF12\uFF14-01-15']],
+    ['time', ['10:30:00Z', '00:00:00-05:00', '23:59:59.999+01:00', '12:00:00+14:00', '12:00:00-13:59'],
+      ['10:30:00', '10:30Z', '24:00:00Z', '10:60:00Z', '10:30:60Z', '10:30:00+0100', '10:30:00+14:30', '10:30:00+15:00', '10:30:00.Z', '10:30:00z']],
+    ['datetime', ['2024-01-15T10:30:00Z', '2024-01-15T10:30:00.123+05:30', '2024-02-29T23:59:59-08:00'],
+      ['2024-01-15T10:30:00', '2024-01-15t10:30:00Z', '2024-01-15 10:30:00Z', '2024-01-15T10:30Z', '2024-01-15T10:30:00+0000',
+        '2024-02-30T00:00:00Z', '2024-01-15T24:00:00Z']],
+  ];
+  for (const [kind, yes, no] of TEMPORAL) {
+    for (const [v, inForm] of [...yes.map((v) => [v, true]), ...no.map((v) => [v, false])]) {
+      const c = fixture(J);
+      c.entities[0].attributes[1].value.kind = kind;
+      c.entities[0].attributes[1].constraints = { enum: [v] };
+      rehash(c);
+      const r = validate(c);
+      if (inForm) {
+        assert(r.valid === true && r.readiness.status === 'ready' && r.diagnostics.length === 0,
+          `T-20: ${kind} enum ${JSON.stringify(v)} is valid and ready with no diagnostics; got ${show(r)}`);
+      } else {
+        assert(JSON.stringify(pairs(r)) === JSON.stringify([['NSC-R14', '/entities/0/attributes/1/constraints/enum']]) && r.valid === false &&
+          r.diagnostics[0].class === 'validity', `T-20: ${kind} enum ${JSON.stringify(v)} gives exactly NSC-R14 at /constraints/enum, invalid; got ${show(r)}`);
+      }
     }
   }
 

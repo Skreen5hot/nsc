@@ -1,5 +1,5 @@
 // Pinned test for module `rules-value` (src/rules-value.mjs).
-// Covers: §8.1, §12, §13.2, §13.4, §13.5, §13.6 and the rules this module owns: FR-107 FR-108 FR-112 FR-114
+// Covers: §8.1, §12, §13.2, §13.4, §13.5, §13.6, §13.8 (T-20) and the rules this module owns: FR-107 FR-108 FR-112 FR-114
 // FR-120 FR-201 FR-203 FR-205 FR-206 FR-207 FR-302 FR-303 FR-304. Each negative is an edit to a clean
 // fixture that, across the whole validator, produces exactly one diagnostic (§9.3); here it must come
 // from this module, at its path. Skips until the module exists.
@@ -92,6 +92,49 @@ if (existsSync(fileURLToPath(SRC))) {
     ['§13.5: integer enum of whole numbers', T, (c) => { c.entities[0].attributes[0].constraints = { enum: [1, 2], minimum: 0, maximum: 9 }; }],
     ['§13.4: lenient absence on an optional attribute', J, (c) => { c.entities[0].attributes[2].absence.missing = 'normalize-to-null'; }],
   ];
+  // T-20 vectors (§13.8): [kind, values in the form, values not in the form]
+  const TEMPORAL = [
+    ['date', ['2024-01-15', '2024-02-29', '2000-02-29', '0001-01-01', '9999-12-31'],
+      ['2023-02-29', '1900-02-29', '2024-04-31', '2024-13-01', '2024-00-10', '2024-01-00', '0000-01-01', '2024-1-15', '20240115',
+        '2024-01-15Z', '2024-01-15+01:00', '2024-01-15T00:00:00Z', ' 2024-01-15', '\uFF12\uFF10\uFF12\uFF14-01-15']],
+    ['time', ['10:30:00Z', '00:00:00-05:00', '23:59:59.999+01:00', '12:00:00+14:00', '12:00:00-13:59'],
+      ['10:30:00', '10:30Z', '24:00:00Z', '10:60:00Z', '10:30:60Z', '10:30:00+0100', '10:30:00+14:30', '10:30:00+15:00', '10:30:00.Z', '10:30:00z']],
+    ['datetime', ['2024-01-15T10:30:00Z', '2024-01-15T10:30:00.123+05:30', '2024-02-29T23:59:59-08:00'],
+      ['2024-01-15T10:30:00', '2024-01-15t10:30:00Z', '2024-01-15 10:30:00Z', '2024-01-15T10:30Z', '2024-01-15T10:30:00+0000',
+        '2024-02-30T00:00:00Z', '2024-01-15T24:00:00Z']],
+  ];
+  // §13.5 §13.8 FR-114: the summary of the clean JSON fixture, given a temporal kind and a one-value enum
+  for (const [kind, yes, no] of TEMPORAL) {
+    for (const [v, inForm] of [...yes.map((v) => [v, true]), ...no.map((v) => [v, false])]) {
+      const c = fixture(J);
+      c.entities[0].attributes[1].value.kind = kind;
+      c.entities[0].attributes[1].constraints = { enum: [v] };
+      let d = null;
+      try { d = run(c); } catch (e) { d = e; }
+      const want = inForm ? [] : ['NSC-R14 /entities/0/attributes/1/constraints/enum'];
+      assert(Array.isArray(d) && JSON.stringify(pairs(d)) === JSON.stringify(want),
+        `§13.8 T-20: ${kind} enum ${JSON.stringify(v)} is ${inForm ? 'admissible' : 'not admissible (NSC-R14)'}; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+    }
+  }
+  // the form is checked only for the temporal kinds: a string enum holding the same values is clean
+  {
+    const c = fixture(J);
+    c.entities[0].attributes[1].constraints = { enum: ['2024-1-15', '10:30', 'not a date'] };
+    let d = null;
+    try { d = run(c); } catch (e) { d = e; }
+    assert(Array.isArray(d) && d.length === 0, `§13.5: a string enum is not held to a temporal form; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+  }
+  // a non-string value is still refused for a temporal kind, and several bad values give one diagnostic
+  for (const vals of [[20240115], ['2024-02-30', 'x']]) {
+    const c = fixture(J);
+    c.entities[0].attributes[1].value.kind = 'date';
+    c.entities[0].attributes[1].constraints = { enum: vals };
+    let d = null;
+    try { d = run(c); } catch (e) { d = e; }
+    assert(Array.isArray(d) && JSON.stringify(pairs(d)) === JSON.stringify(['NSC-R14 /entities/0/attributes/1/constraints/enum']),
+      `§13.5 FR-114: date enum ${JSON.stringify(vals)} gives exactly one NSC-R14 at /constraints/enum; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+  }
+
   for (const [why, f, edit] of clean) {
     const c = fixture(f);
     edit(c);

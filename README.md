@@ -15,9 +15,9 @@ A report gives three things: `valid` (the contract conforms), `readiness.status`
 | --- | --- |
 | `src/` | The validator: 14 modules, built by IntegratedAgent from the specification |
 | `cli/`, `index.html`, `playground/` | The command-line wrapper and the playground |
-| `docs/NSC-VAL-V0.3.2-SPEC.md` | The specification the build is gated against |
+| `docs/NSC-VAL-V0.3.3-SPEC.md` | The specification the build is gated against |
 | `docs/IMPLEMENTATION-PLAN.md` | The accepted plan: 16 modules in a `modules` block |
-| `docs/NSC-VAL-V0.3.1-SPEC.md`, `docs/NSC Validator Specification (NSC-VAL) v0.3.md` | Earlier editions, for reference only |
+| `docs/NSC-VAL-V0.3.2-SPEC.md`, `docs/NSC-VAL-V0.3.1-SPEC.md`, `docs/NSC Validator Specification (NSC-VAL) v0.3.md` | Earlier editions, for reference only |
 | `vendor/` | The precompiled schema function and SHA-256, pinned in `vendor/PROVENANCE.md` |
 | `schema/` | NSC JSON Schema `1.0-draft.3` |
 | `test/` | One human-ratified pinned test per module, the pinned acceptance test, the runner, and `fixtures/` |
@@ -26,6 +26,8 @@ A report gives three things: `valid` (the contract conforms), `readiness.status`
 ## Status
 
 The first build passed its 16 pinned tests, an independent held-out conformance suite, and a comparison against a separate reference implementation over 100,000 mutated contracts with no difference in any verdict. Specification v0.3.2 records three clarifications that comparison surfaced and asked for two modules to be rebuilt. IntegratedAgent rebuilt both (see "Rebuilding for v0.3.2"), and the suite, now including the acceptance test, passes all 2,401 assertions on Node.js 20 and 22.
+
+Specification v0.3.3 adds the temporal kinds (§13.8): a `date`, `time` or `datetime` enum value not in its form makes the contract invalid (`NSC-R14`). It also says who consumes a report (§1.3), copies in the identity rules D21 to D23 (§13.7), and scopes ids by `contractId` (§13.9). IntegratedAgent rebuilt `rules-value` and `nsc-validator` (see "Rebuilding for v0.3.3"), now build `nsc-validator/1.1.0`, and the suite passes all 2,537 assertions on Node.js 20 and 22.
 
 Not yet verified: byte-identical reports across browsers, and contracts emitted by real producers.
 
@@ -38,7 +40,7 @@ git worktree add ../nsc-build -b ia-build
 
 python IA/runtime/daemon.py \
   --build   docs/IMPLEMENTATION-PLAN.md \
-  --spec    docs/NSC-VAL-V0.3.2-SPEC.md \
+  --spec    docs/NSC-VAL-V0.3.3-SPEC.md \
   --workspace ../nsc-build \
   --authority "<your name>" \
   --containment docker --image node:20-alpine \
@@ -55,7 +57,20 @@ python IA/runtime/daemon.py \
 - Add `--model opus` for a stronger writer and judge, and `--resume` to continue a partial build.
 - Keep the workspace outside a synced folder such as OneDrive, to avoid file locks during writes.
 
-These flags were checked against `runtime/daemon.py` on IntegratedAgent `main` at commit 231a795.
+These flags were checked against `runtime/daemon.py` on IntegratedAgent `main` at commit d88b3b1.
+
+## Rebuilding for v0.3.3
+
+Two modules changed in v0.3.3, and IntegratedAgent rebuilt both on 2026-12-09, each on its second execution-tier attempt ($5.66).
+
+| Module | Why | Delete before rebuilding |
+| --- | --- | --- |
+| `rules-value` | §13.8: a `date`, `time` or `datetime` enum value must be in its form, or `NSC-R14` | `src/rules-value.mjs` |
+| `nsc-validator` | §3.3: build `nsc-validator/1.1.0`; T-20 | `src/nsc-validator.mjs` |
+
+IntegratedAgent runs the whole suite after every module, so each pinned test must skip while any module it imports is absent, not only its own. The first attempt stopped because the `cli` and `playground` tests imported `src/nsc-validator.mjs` unguarded; they now check for it. Before deleting a module, search `test/` for imports of it and check each is guarded.
+
+The rebuilt `rules-value` was also compared with the v0.3.2 one over 90,000 mutated contracts. Every report that differed did so only by an `NSC-R14` on a temporal attribute whose enum held a value out of form.
 
 ## Rebuilding for v0.3.2
 

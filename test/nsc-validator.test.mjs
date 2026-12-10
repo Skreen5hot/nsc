@@ -44,7 +44,7 @@ if (existsSync(fileURLToPath(SRC))) {
   // §7.1 the public object
   assert(V && typeof V.validate === 'function' && typeof V.hash === 'function' && typeof V.serializeReport === 'function', '§7.1: NSCValidator exposes validate, hash, serializeReport');
   assert(typeof V.build === 'string' && V.build.length > 0, '§7.1: NSCValidator.build is a non-empty string');
-  assert(V.build === 'nsc-validator/1.1.0', `§3.3: NSCValidator.build is nsc-validator/1.1.0; got ${JSON.stringify(V.build)}`);
+  assert(V.build === 'nsc-validator/1.1.1', `§3.3: NSCValidator.build is nsc-validator/1.1.1; got ${JSON.stringify(V.build)}`);
   assert(V.schemaVersion === '1.0-draft.3' && V.schemaSha256 === SCHEMA_SHA, '§7.1 §3.2: schemaVersion and schemaSha256');
 
   // ---- T-1, T-2, T-3: the fixtures match expected.json -------------------------------------------
@@ -88,6 +88,8 @@ if (existsSync(fileURLToPath(SRC))) {
     ['FR-111 incomplete', J, (c) => { c.entities[0].constraints.push({ type: 'unique-tuple' }); }, 'NSC-R11', '/entities/0/constraints/1'],
     ['FR-112 attribute', J, (c) => { c.entities[0].attributes[3].normalization = [{ operation: 'replace', pattern: '(', replacement: '' }]; }, 'NSC-R12', '/entities/0/attributes/3/normalization/0/pattern'],
     ['FR-112 defaults', J, (c) => { c.normalization = { defaultStringOperations: [{ operation: 'regex-extract', pattern: '[' }] }; }, 'NSC-R12', '/normalization/defaultStringOperations/0/pattern'],
+    // FR-112 holds for a predicate pattern under every operator, not only `matches` (regression in build 1.1.0)
+    ...['all-empty', 'any-empty', 'exists', 'equals', 'matches'].map((op) => [`FR-112 predicate, operator ${op}`, J, (c) => { c.validation.accounting.classifications.push('transport-artifact'); c.collections[0].recordClassification = { transportArtifactRules: [{ operator: op, locators: [loc('$.key')], ...(op === 'equals' ? { value: 'x' } : {}), pattern: '(' }] }; }, 'NSC-R12', '/collections/0/recordClassification/transportArtifactRules/0/pattern']),
     ['FR-114 kind', J, (c) => { c.entities[0].attributes[1].constraints = { minimum: 1 }; }, 'NSC-R14', '/entities/0/attributes/1/constraints/minimum'],
     ['FR-114 bound order', J, (c) => { c.entities[0].attributes[4].constraints = { minimum: 10, maximum: 1 }; }, 'NSC-R14', '/entities/0/attributes/4/constraints'],
     ['FR-114 pattern', J, (c) => { c.entities[0].attributes[1].constraints = { pattern: '(' }; }, 'NSC-R14', '/entities/0/attributes/1/constraints/pattern'],

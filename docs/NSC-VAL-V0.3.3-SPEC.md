@@ -1,19 +1,21 @@
 # NSC Validator Specification (NSC-VAL) v0.3.3
 
-**Status:** Draft for the architect, 2026-12-09. To be built once accepted. **Edition:** build edition of v0.3, prepared for an agent build loop. **Governs:** Normalized Source Contract (NSC) contract version 1.0, schema `1.0-draft.3`.
+**Status:** Ratified by the architect, 2026-12-09. Corrected 2026-12-10: the build string is `nsc-validator/1.1.1` (see below). **Edition:** build edition of v0.3, prepared for an agent build loop. **Governs:** Normalized Source Contract (NSC) contract version 1.0, schema `1.0-draft.3`.
 
 **What v0.3.3 changes from v0.3.2.** One rule is tightened; everything else records decisions taken since v0.3.2. No report member or schema member changes.
 
 | Change | Where | Effect on the v0.3.2 build |
 | --- | --- | --- |
 | An `enum` value of kind `date`, `time` or `datetime` MUST have the lexical form of §13.8 (architect, 2026-12-09; request R5 of the Semantic Data Dictionary). This is the edition's only verdict change: such a contract was valid and is now invalid under `NSC-R14` | FR-114, §13.5, §13.8 | Rebuild `rules-value` |
-| The build string becomes `nsc-validator/1.1.0` | §3.3 | Rebuild `nsc-validator` |
+| The build string becomes `nsc-validator/1.1.1` | §3.3 | Rebuild `nsc-validator` |
 | Consumers' admission requirements, restated from v0.3 §1.3; the SDD's was confirmed on 2026-12-07 | §1.3 | None |
 | Identity semantics: decisions D21, D22 and D23, as recorded in v0.3 Annex B.7, with the count I-12 gives stated exactly | §13.7 | None: the validator reads no instance data |
 | A value locator that steps through a `null` object (D22) | §13.2 | None |
 | `contractId` names one source (architect, 2026-12-07; request R6) | §13.9 | None |
 | Codes found while running a contract are a separate class, `E`, and never appear in a report | §5 | None |
 | Test group T-20 and new vectors in the pinned tests of `rules-value` and `nsc-validator`. The acceptance test is unchanged | §9 | None |
+
+**Correction, 2026-12-10.** The first build of this edition, `nsc-validator/1.1.0`, checked a classification predicate's `pattern` (FR-112) only when the predicate's `operator` was `matches`. FR-112 applies to a `pattern` under every operator the schema allows it on. No requirement changed. The pinned tests of `rules-value` and `nsc-validator` gained one FR-112 case per operator, and the corrected build is `nsc-validator/1.1.1`. Build 1.1.0 was on `main` and served by the playground from 2026-12-09, but was never announced; do not pin it.
 
 **How to read identifiers.**
 
@@ -114,7 +116,7 @@ The build validates against exactly one schema, the vendored precompiled functio
 | Member | Value in this build |
 | --- | --- |
 | `validator` | `nsc-val/0.3` |
-| `build` | `nsc-validator/1.1.0`, naming this implementation and release. The v0.3.2 build was `nsc-validator/1.0.0` |
+| `build` | `nsc-validator/1.1.1`, naming this implementation and release. The v0.3.2 build was `nsc-validator/1.0.0` |
 | `schemaVersion` | `1.0-draft.3` |
 
 ## 4. Input admission (Level 0)

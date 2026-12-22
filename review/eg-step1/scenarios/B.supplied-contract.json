@@ -1,0 +1,66 @@
+{
+  "source": {},
+  "collections": [
+    {"id": "group-rows", "entity": "group", "locator": {"expression": "$.rows[*]"}},
+    {"id": "item-rows", "entity": "item", "locator": {"expression": "$.rows[*]"}},
+    {"id": "agent-rows", "entity": "agent", "locator": {"expression": "$.rows[*]"}},
+    {"id": "act-rows", "entity": "act", "locator": {"expression": "$.rows[*]"}},
+    {"id": "duty-rows", "entity": "duty", "locator": {"expression": "$.rows[*]"}}
+  ],
+  "entities": [
+    {
+      "id": "group",
+      "identity": {"strategy": "direct", "components": ["gid"], "collisionPolicy": "report", "missingPolicy": "quarantine"},
+      "attributes": [
+        {"id": "gid", "source": {"locator": {"expression": "$.g"}}},
+        {"id": "label", "source": {"locator": {"expression": "$.label"}}},
+        {"id": "ref-items", "source": {"locator": {"expression": "$.items"}}, "absence": {"empty": "no-value"},
+          "derivations": [{"id": "lines", "version": "1", "kind": "split", "separator": "\n"},
+                          {"id": "code", "version": "2", "kind": "prefix-before", "separator": " - ", "input": "lines"}],
+          "value": {"kind": "reference", "targetEntity": "item", "derivation": "code"}},
+        {"id": "ref-stewards", "source": {"locator": {"expression": "$.stewards"}}, "absence": {"empty": "no-value"},
+          "derivations": [{"id": "slash", "version": "1", "kind": "split", "separator": "/"}],
+          "value": {"kind": "reference", "targetEntity": "agent", "derivation": "slash"}}
+      ]
+    },
+    {
+      "id": "item",
+      "identity": {"strategy": "designation-only", "collisionPolicy": "report", "missingPolicy": "quarantine",
+        "sources": [{"id": "item-lines", "components": ["item-code"], "derivation": "code", "attributes": ["item-code"]}]},
+      "attributes": [
+        {"id": "item-code", "source": {"locator": {"expression": "$.items"}}, "absence": {"empty": "no-value"},
+          "derivations": [{"id": "lines", "version": "1", "kind": "split", "separator": "\n"},
+                          {"id": "code", "version": "2", "kind": "prefix-before", "separator": " - ", "input": "lines"}]},
+        {"id": "ref-duty", "value": {"kind": "reference", "targetEntity": "duty", "resolution": "same-observation"}}
+      ]
+    },
+    {
+      "id": "agent",
+      "identity": {"strategy": "designation-only", "collisionPolicy": "report", "missingPolicy": "quarantine",
+        "sources": [{"id": "members", "components": ["member-name"], "attributes": ["member-name", "member-note"]},
+                    {"id": "stewards", "components": ["steward-cell"], "derivation": "slash", "attributes": ["steward-cell"]}]},
+      "attributes": [
+        {"id": "member-name", "source": {"locator": {"expression": "$.member"}}},
+        {"id": "member-note", "source": {"locator": {"expression": "$.note"}}},
+        {"id": "steward-cell", "source": {"locator": {"expression": "$.stewards"}},
+          "derivations": [{"id": "slash", "version": "1", "kind": "split", "separator": "/"}]}
+      ]
+    },
+    {
+      "id": "act",
+      "identity": {"strategy": "observation-scoped", "components": [], "collisionPolicy": "report"},
+      "attributes": [
+        {"id": "ref-group", "source": {"locator": {"expression": "$.g"}}, "absence": {"empty": "no-value"},
+          "value": {"kind": "reference", "targetEntity": "group"}},
+        {"id": "ref-duty", "value": {"kind": "reference", "targetEntity": "duty", "resolution": "same-observation"}}
+      ]
+    },
+    {
+      "id": "duty",
+      "identity": {"strategy": "observation-scoped", "components": [], "collisionPolicy": "report"},
+      "attributes": [
+        {"id": "duty-name", "source": {"locator": {"expression": "$.duty"}}}
+      ]
+    }
+  ]
+}

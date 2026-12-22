@@ -1,0 +1,382 @@
+{
+  "contractVersion": "1.0",
+  "kind": "normalized-source-contract",
+  "contractId": "nsc:eg-step1:B1",
+  "description": "PARTIAL CONTROL for Evidence Graph scenario B. Draft.3 only. Not acceptance of the scenario.",
+  "source": {
+    "system": "synthetic",
+    "extractKind": "json",
+    "artifacts": [
+      {
+        "id": "art:source",
+        "role": "instance-snapshot",
+        "name": "B.source.json",
+        "mediaType": "application/json",
+        "sha256": "91eb3b3bb61d881af6f8955254602272e85fe73f189b910a523c5b5646179e86"
+      }
+    ]
+  },
+  "collections": [
+    {
+      "id": "col:group-rows",
+      "entity": "ent:group",
+      "artifact": "art:source",
+      "discoveryStatus": "declared",
+      "locator": {
+        "language": "jsonpath",
+        "expression": "$.rows[*]",
+        "confidence": "authoritative"
+      }
+    },
+    {
+      "id": "col:agent-members",
+      "entity": "ent:agent",
+      "artifact": "art:source",
+      "discoveryStatus": "declared",
+      "locator": {
+        "language": "jsonpath",
+        "expression": "$.rows[*]",
+        "confidence": "authoritative"
+      }
+    },
+    {
+      "id": "col:act-rows",
+      "entity": "ent:act",
+      "artifact": "art:source",
+      "discoveryStatus": "declared",
+      "locator": {
+        "language": "jsonpath",
+        "expression": "$.rows[*]",
+        "confidence": "authoritative"
+      }
+    },
+    {
+      "id": "col:duty-rows",
+      "entity": "ent:duty",
+      "artifact": "art:source",
+      "discoveryStatus": "declared",
+      "locator": {
+        "language": "jsonpath",
+        "expression": "$.rows[*]",
+        "confidence": "authoritative"
+      }
+    }
+  ],
+  "entities": [
+    {
+      "id": "ent:group",
+      "name": "group",
+      "discoveryStatus": "declared",
+      "identity": {
+        "strategy": "direct",
+        "components": [
+          "att:group/g"
+        ],
+        "collisionPolicy": "report"
+      },
+      "attributes": [
+        {
+          "id": "att:group/g",
+          "name": "g",
+          "discoveryStatus": "declared",
+          "source": {
+            "locator": {
+              "language": "jsonpath",
+              "expression": "$.g",
+              "confidence": "authoritative"
+            }
+          },
+          "value": {
+            "kind": "string",
+            "cardinality": {
+              "min": 1,
+              "max": 1
+            }
+          },
+          "absence": {
+            "missing": "no-value",
+            "null": "no-value",
+            "emptyString": "no-value",
+            "emptyArray": "not-applicable"
+          }
+        },
+        {
+          "id": "att:group/label",
+          "name": "label",
+          "discoveryStatus": "declared",
+          "source": {
+            "locator": {
+              "language": "jsonpath",
+              "expression": "$.label",
+              "confidence": "authoritative"
+            }
+          },
+          "value": {
+            "kind": "string",
+            "cardinality": {
+              "min": 0,
+              "max": 1
+            }
+          },
+          "absence": {
+            "missing": "no-observation",
+            "null": "no-value",
+            "emptyString": "no-value",
+            "emptyArray": "not-applicable"
+          }
+        },
+        {
+          "id": "att:group/item-codes",
+          "name": "items",
+          "discoveryStatus": "declared",
+          "source": {
+            "locator": {
+              "language": "jsonpath",
+              "expression": "$.items",
+              "confidence": "authoritative"
+            }
+          },
+          "value": {
+            "kind": "string",
+            "cardinality": {
+              "min": 0,
+              "max": "*"
+            }
+          },
+          "absence": {
+            "missing": "no-observation",
+            "null": "no-value",
+            "emptyString": "no-value",
+            "emptyArray": "not-applicable"
+          },
+          "normalization": [
+            {
+              "operation": "split",
+              "separator": "\n"
+            },
+            {
+              "operation": "regex-extract",
+              "pattern": "^.*?(?= - |$)"
+            }
+          ]
+        },
+        {
+          "id": "att:group/stewards",
+          "name": "stewards",
+          "discoveryStatus": "declared",
+          "source": {
+            "locator": {
+              "language": "jsonpath",
+              "expression": "$.stewards",
+              "confidence": "authoritative"
+            }
+          },
+          "value": {
+            "kind": "reference",
+            "cardinality": {
+              "min": 0,
+              "max": "*"
+            },
+            "targetEntity": "ent:agent",
+            "containment": "referenced"
+          },
+          "absence": {
+            "missing": "no-observation",
+            "null": "no-value",
+            "emptyString": "no-value",
+            "emptyArray": "not-applicable"
+          },
+          "normalization": [
+            {
+              "operation": "split",
+              "separator": "/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ent:agent",
+      "name": "agent",
+      "discoveryStatus": "declared",
+      "identity": {
+        "strategy": "direct",
+        "components": [
+          "att:agent/member"
+        ],
+        "collisionPolicy": "report"
+      },
+      "attributes": [
+        {
+          "id": "att:agent/member",
+          "name": "member",
+          "discoveryStatus": "declared",
+          "source": {
+            "locator": {
+              "language": "jsonpath",
+              "expression": "$.member",
+              "confidence": "authoritative"
+            }
+          },
+          "value": {
+            "kind": "string",
+            "cardinality": {
+              "min": 1,
+              "max": 1
+            }
+          },
+          "absence": {
+            "missing": "no-value",
+            "null": "no-value",
+            "emptyString": "no-value",
+            "emptyArray": "not-applicable"
+          }
+        },
+        {
+          "id": "att:agent/note",
+          "name": "note",
+          "discoveryStatus": "declared",
+          "source": {
+            "locator": {
+              "language": "jsonpath",
+              "expression": "$.note",
+              "confidence": "authoritative"
+            }
+          },
+          "value": {
+            "kind": "string",
+            "cardinality": {
+              "min": 0,
+              "max": 1
+            }
+          },
+          "absence": {
+            "missing": "no-observation",
+            "null": "no-value",
+            "emptyString": "no-value",
+            "emptyArray": "not-applicable"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ent:act",
+      "name": "act",
+      "discoveryStatus": "declared",
+      "identity": {
+        "strategy": "provisional",
+        "components": [
+          "att:act/group"
+        ]
+      },
+      "attributes": [
+        {
+          "id": "att:act/group",
+          "name": "g",
+          "discoveryStatus": "declared",
+          "source": {
+            "locator": {
+              "language": "jsonpath",
+              "expression": "$.g",
+              "confidence": "authoritative"
+            }
+          },
+          "value": {
+            "kind": "reference",
+            "cardinality": {
+              "min": 0,
+              "max": 1
+            },
+            "targetEntity": "ent:group",
+            "containment": "referenced"
+          },
+          "absence": {
+            "missing": "no-observation",
+            "null": "no-value",
+            "emptyString": "no-value",
+            "emptyArray": "not-applicable"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ent:duty",
+      "name": "duty",
+      "discoveryStatus": "declared",
+      "identity": {
+        "strategy": "provisional",
+        "components": [
+          "att:duty/duty"
+        ]
+      },
+      "attributes": [
+        {
+          "id": "att:duty/duty",
+          "name": "duty",
+          "discoveryStatus": "declared",
+          "source": {
+            "locator": {
+              "language": "jsonpath",
+              "expression": "$.duty",
+              "confidence": "authoritative"
+            }
+          },
+          "value": {
+            "kind": "string",
+            "cardinality": {
+              "min": 0,
+              "max": 1
+            }
+          },
+          "absence": {
+            "missing": "no-observation",
+            "null": "no-value",
+            "emptyString": "no-value",
+            "emptyArray": "not-applicable"
+          }
+        }
+      ]
+    }
+  ],
+  "validation": {
+    "failOnUnknownEntity": true,
+    "failOnUnknownAttribute": false,
+    "failOnUnresolvedReference": false,
+    "failOnIdentityCollision": false,
+    "accounting": {
+      "inputUnit": "record",
+      "requireCompleteAccounting": true,
+      "silentDropAllowed": false,
+      "classifications": [
+        "observation",
+        "rejected"
+      ]
+    }
+  },
+  "provenance": {
+    "generator": "hand-written step-1 control",
+    "generatorVersion": "eg-step1/0",
+    "generatedAt": "2026-12-22T00:00:00Z",
+    "contractSha256": "12413036cb718b4853566af793f63213d70fcf90706098f3667034455df6268d"
+  },
+  "extensions": {
+    "nsc-eg:control": {
+      "partial": true,
+      "scenario": "B",
+      "covers": [
+        "group identity, quarantine and collision",
+        "agents from the member column only, with their notes",
+        "ref-stewards as a split reference (whitespace kept)",
+        "act and duty as provisional per-row records",
+        "act's reference to group, with absence",
+        "item codes derived as strings"
+      ],
+      "excludes": [
+        "item entity from parts (R2)",
+        "agents from steward parts and source-specific contributions (R2, R4)",
+        "ref-duty same-observation references (R6)",
+        "empty part giving no reference (R3/R5)"
+      ]
+    }
+  }
+}

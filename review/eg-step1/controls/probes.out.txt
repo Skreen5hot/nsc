@@ -1,0 +1,30 @@
+R1   named derivations on an attribute
+     A1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/0/attributes/2
+R1   operation id/version on a normalization step
+     A1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/0/attributes/2/normalization/0; NSC-S01 /entities/0/attributes/2/normalization/0
+R2   a collection whose matches are parts of a value (no locator form exists; nearest: a locator into the string)
+     A1: valid=true level=2 readiness=ready; no new diagnostic
+R2   strategy 'designation-only'
+     A1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/1/identity/strategy
+R2   per-entity missingPolicy on identity
+     A1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/1/identity
+R3   value.derivation on a reference
+     A1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/0/attributes/2/value
+R4   identity.sources
+     B1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/1/identity
+R4   a collection-specific locator for an attribute
+     B1: valid=false level=1 readiness=not-assessed; NSC-S01 /collections/1
+R6   value.resolution 'same-observation'
+     B1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/2/attributes/0/value
+R6   a reference with no source locator
+     B1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/2/attributes/0
+R6   strategy 'observation-scoped' with no components
+     B1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/3/identity/components; NSC-S01 /entities/3/identity/strategy
+R7   targetEntity naming another contract
+     A1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/0/attributes/2/value/targetEntity
+R8   a reference to a composite-identity target
+     A1: valid=true level=2 readiness=blocked; NSC-X02 /entities/0/attributes/2/value/targetEntity
+R8   value.match naming target components
+     A1: valid=false level=1 readiness=not-assessed; NSC-S01 /entities/0/attributes/2/value
+R10  observation identity (its recipe, N1, is open)
+     A1: valid=true level=2 readiness=blocked; NSC-X02 /entities/0/attributes/2/value/targetEntity; NSC-A02 /entities/1/attributes/0/absence

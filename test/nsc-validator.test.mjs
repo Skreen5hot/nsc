@@ -118,6 +118,8 @@ if (existsSync(fileURLToPath(SRC))) {
     ['FR-203', T, (c) => { c.entities[0].attributes[0].source.locator.language = 'sql-column'; }, 'NSC-X03', '/entities/0/attributes/0/source/locator/language'],
     // FR-204 needs two edits: the clean fixture's collection also names the artifact it removes
     ['FR-204', T, (c) => { delete c.source.artifacts; delete c.collections[0].artifact; }, 'NSC-X04', '/collections/0'],
+    // a collection that names an artifact the source does not list is FR-104's, not FR-204's
+    ['FR-204 not for a named artifact', T, (c) => { delete c.source.artifacts; }, 'NSC-R04', '/collections/0/artifact'],
     ['FR-205', T, (c) => { c.source.artifacts[0].dialect.headerRows = 2; }, 'NSC-X05', '/source/artifacts/0/dialect/headerRows'],
     ['FR-206', T, (c) => { c.entities[0].attributes[1].normalization = [{ operation: 'join', separator: ',' }]; }, 'NSC-X06', '/entities/0/attributes/1/normalization/0'],
     ['FR-207', J, (c) => { c.source.artifacts[1].mediaType = 'application/xml'; }, 'NSC-X07', '/source/artifacts/1/mediaType'],

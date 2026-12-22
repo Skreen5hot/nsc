@@ -51,6 +51,9 @@ if (existsSync(fileURLToPath(SRC))) {
     ['FR-121 transport rule without transport-artifact accounting', J, (c) => { c.collections[0].recordClassification = { transportArtifactRules: [{ operator: 'exists', locators: [loc('$.key')] }] }; }, 'NSC-R21', '/validation/accounting/classifications'],
     ['FR-202 reference target identity not direct', J, (c) => { c.entities[1].identity = { strategy: 'observation', components: ['att:user.accountId'], algorithm: 'sha256', collisionPolicy: 'report' }; }, 'NSC-X02', '/entities/0/attributes/5/value/targetEntity'],
     ['FR-204 source lists no artifact', T, (c) => { delete c.source.artifacts; delete c.collections[0].artifact; }, 'NSC-X04', '/collections/0'],
+    // FR-204 is only for a collection that names no artifact; one that names an artifact the source does not list is FR-104's
+    ['FR-104 not FR-204: the collection names an artifact and the source lists none', T, (c) => { delete c.source.artifacts; }, 'NSC-R04', '/collections/0/artifact'],
+    ['FR-104 not FR-204: the collection names an artifact and the source lists an empty array', T, (c) => { c.source.artifacts = []; }, 'NSC-R04', '/collections/0/artifact'],
     ['FR-305 provisional identity', T, (c) => { c.entities[0].identity.strategy = 'provisional'; }, 'NSC-A05', '/entities/0/identity'],
     ['FR-307 observation identity without collisionPolicy', T, (c) => { delete c.entities[0].identity.collisionPolicy; }, 'NSC-A07', '/entities/0/identity'],
   ];
@@ -100,6 +103,16 @@ if (existsSync(fileURLToPath(SRC))) {
   delete t.collections[0].artifact;
   const dt = safeRun(t);
   assert(Array.isArray(dt) && dt.length === 0, '§8.1 T-17: an implicit single-artifact binding gives no diagnostic');
+  // FR-204: two collections that name artifacts while the source lists none give FR-104 each, and no NSC-X04
+  const nl = fixture(J); delete nl.source.artifacts;
+  const dnl = safeRun(nl);
+  assert(Array.isArray(dnl) && JSON.stringify(pairs(dnl)) === JSON.stringify(['NSC-R04 /collections/0/artifact', 'NSC-R04 /collections/1/artifact']),
+    `FR-104 FR-204: named artifacts the source does not list give NSC-R04 each and no NSC-X04; got ${JSON.stringify(Array.isArray(dnl) ? pairs(dnl) : String(dnl))}`);
+  // FR-111: a repeat does not hide the per-attribute check; each listed attribute that names another target gives NSC-R11 (build 1.1.1 omitted these)
+  const rp = fixture(J); rp.entities[0].constraints[0].attributes = ['att:issue.assignee', 'att:issue.assignee']; rp.entities[0].attributes[5].value.targetEntity = 'ent:ghost';
+  const drp = safeRun(rp);
+  assert(Array.isArray(drp) && JSON.stringify(pairs(drp)) === JSON.stringify(['NSC-R02 /entities/0/attributes/5/value/targetEntity', 'NSC-R11 /entities/0/constraints/0/attributes', 'NSC-R11 /entities/0/constraints/0/attributes/0', 'NSC-R11 /entities/0/constraints/0/attributes/1']),
+    `FR-111: a repeated attribute that names another target gives NSC-R11 at /attributes and at each /attributes/m; got ${JSON.stringify(Array.isArray(drp) ? pairs(drp) : String(drp))}`);
 
   // ---- v0.4: FR-122 to FR-128, FR-130, FR-202 by profile, FR-208, FR-209 --------------------------------
   const LIB = 'eg.library.json', ROS = 'eg.roster.json';

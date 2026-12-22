@@ -2,7 +2,7 @@
 
 **Status:** Draft for the architect, 2026-12-22. Written from decisions D24 to D35, accepted by the architect on 2026-12-22 (`review/eg-step1/STEP1-EVIDENCE.md` §5). Not ratified and not built. **Edition:** build edition, prepared for an agent build loop. **Governs:** Normalized Source Contract (NSC) contract versions 1.0 and 1.1, schema `1.0-draft.4`.
 
-**What v0.4 changes from v0.3.3.** A contract of version 1.0 keeps its verdict, its diagnostics and its readiness under `nsc-exec/1`; only the version identifiers in its report change (T-24). Version 1.1 adds the members the Evidence Graph requests need, the members SDD asked for on 2026-12-05 (R4, R7), and a second execution profile.
+**What v0.4 changes from v0.3.3.** A contract of version 1.0 keeps its verdict, its readiness under `nsc-exec/1`, and its Level 2 diagnostics; only the version identifiers in its report change (T-24). Two things differ from the v0.3.3 build, `nsc-validator/1.1.1`. First, the `NSC-S01` entries of a 1.0 contract that fails the schema follow the draft.4 schema function (FR-11), which has more branches than draft.3, so such a contract can get more entries, or a differently worded one at `/contractVersion`; its verdict and level do not change. Second, FR-111 is reported for each listed attribute that is not such a reference even when the constraint also repeats an attribute; build 1.1.1 reported only the repeat. That is a defect of that build, corrected here; the rule's text is unchanged. Version 1.1 adds the members the Evidence Graph requests need, the members SDD asked for on 2026-12-05 (R4, R7), and a second execution profile.
 
 | Change | Decision | Where | Effect on the v0.3.3 build |
 | --- | --- | --- | --- |
@@ -19,6 +19,7 @@
 | `NSC-A03` reworded | D33 | §5.4 | None: message text is not tested |
 | `NSC-A08`: two non-reference attributes of different entities read the same place | D34 | §5.4 | Rebuild `rules-value` |
 | An entity's own source id and a source type hierarchy (FR-130). **Proposed for the impact assessment; not frozen** | SDD R7, R4 (2026-12-07) | §13.10 | Rebuild `rules-reference` |
+| FR-204 states the reading build 1.1.1 already followed: `NSC-X04` only for a collection that names no artifact. A collection that names an artifact the source does not list is FR-104's | Architect, 2026-12-22 | §5.3, §12.1 | Rebuild `rules-reference` |
 | Build `nsc-validator/1.2.0`, validator `nsc-val/0.4` | | §3.3 | Rebuild `types`, `nsc-validator` |
 | Fixtures `eg.library.json` and `eg.roster.json`; groups T-21 to T-25 | | §9 | None |
 
@@ -249,7 +250,7 @@ A blocker marks a valid contract that does not satisfy a capability of its profi
 | FR-201 | NSC-X01 | A locator (collection, attribute, per-collection or predicate) has `confidence` of `placeholder`. | Locator |
 | FR-202 | NSC-X02 | Under `nsc-exec/1`: an attribute of kind `reference` with a string `targetEntity`, no `resolution` of `same-location` and no `match` targets a defined entity whose identity strategy is not `direct`. Under `nsc-exec/2`: a reference resolved by value (no `resolution` of `same-location`) targets an entity, defined in this contract or in a supplied target contract that FR-128 accepts, whose identity is `provisional`; or, when the reference has no `match`, whose identity is `composite`, or `observation` with more than one component. | Attribute, at `/value/targetEntity` |
 | FR-203 | NSC-X03 | A locator uses language `sql-column`. | Locator, at `/language` |
-| FR-204 | NSC-X04 | A collection without `parent` has no bound artifact because the source lists none. | Collection |
+| FR-204 | NSC-X04 | A collection without `parent` names no artifact, and the source lists none, so it has no bound artifact. A collection that names an artifact is not this rule's, whether or not the source lists it: an artifact that is not defined is FR-104's. | Collection |
 | FR-205 | NSC-X05 | An artifact that a `rows` collection is bound to states `dialect.headerRows` other than 1. | Artifact, at `/dialect/headerRows` |
 | FR-206 | NSC-X06 | A normalization operation, on an attribute or on a collection, receives a value whose statically known type or shape it does not accept (§13.3). | Attribute or collection, at `/normalization/n` for the first such operation |
 | FR-207 | NSC-X07 | A bound artifact states a media type that is neither JSON nor delimited text, and FR-104 did not fire for that binding. | Artifact, at `/mediaType` |
@@ -523,7 +524,7 @@ Readiness is `ready` when a valid contract satisfies every row of its profile (�
 
 | Capability | `nsc-exec/1` supports | A valid contract fails it when | Requirement |
 | --- | --- | --- | --- |
-| Artifact binding | Each collection has a bound artifact (§8.1) | The source lists no artifact | FR-204 |
+| Artifact binding | Each collection has a bound artifact (§8.1) | A collection names no artifact and the source lists none | FR-204 |
 | Artifact format | JSON documents and delimited text | A bound artifact states another media type | FR-207 |
 | Delimited layout | Exactly one header row; an absent `dialect` or `headerRows` means one | `headerRows` is stated and is not 1 | FR-205 |
 | Locators | `jsonpath` in the NSC profile, `json-pointer`, `rows`, `property`, `column` | A locator is a placeholder, or uses `sql-column` | FR-201, FR-203 |

@@ -1,16 +1,18 @@
 // Pinned test for module `rules-provenance` (src/rules-provenance.mjs).
 // Covers: §6.5 the contract digest, and the rules this module owns: FR-116 FR-117 FR-301 FR-306.
 // v0.3.2 adds §8: FR-117 is decided by resolvePointer from src/pointer.mjs, with no pointer walk in this module.
-// Skips until the module exists.
+// Skips until the module exists (the rule checks also until src/contract-index.mjs exists).
 import { assert } from './_assert.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const SRC = new URL('../src/rules-provenance.mjs', import.meta.url);
+const INDEX = new URL('../src/contract-index.mjs', import.meta.url);
 
-if (existsSync(fileURLToPath(SRC))) {
+// the rule checks also need contract-index, so they skip while either module is absent (a rebuild may remove it)
+if (existsSync(fileURLToPath(SRC)) && existsSync(fileURLToPath(INDEX))) {
   const { contractDigest, checkProvenance } = await import(SRC.href);
-  const { buildIndex } = await import(new URL('../src/contract-index.mjs', import.meta.url).href);
+  const { buildIndex } = await import(INDEX.href);
   const fixture = (n) => JSON.parse(readFileSync(new URL('./fixtures/' + n, import.meta.url), 'utf8'));
   const expected = fixture('expected.json');
   const run = (c) => checkProvenance(c, buildIndex(c), contractDigest(c));

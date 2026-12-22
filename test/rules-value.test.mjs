@@ -1,8 +1,9 @@
 // Pinned test for module `rules-value` (src/rules-value.mjs).
 // Covers: §8.1, §12, §13.2, §13.4, §13.5, §13.6, §13.8 (T-20) and the rules this module owns: FR-107 FR-108 FR-112 FR-114
-// FR-120 FR-201 FR-203 FR-205 FR-206 FR-207 FR-302 FR-303 FR-304. Each negative is an edit to a clean
+// FR-120 FR-129 FR-201 FR-203 FR-205 FR-206 FR-207 FR-302 FR-303 FR-304 FR-308. Each negative is an edit to a clean
 // fixture that, across the whole validator, produces exactly one diagnostic (§9.3); here it must come
-// from this module, at its path. Skips until the module exists.
+// from this module, at its path. The v0.4 cases on the 1.1 fixtures assert this module's baseline for the fixture
+// plus the added diagnostics. Skips until the module exists.
 import { assert } from './_assert.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -143,5 +144,71 @@ if (existsSync(fileURLToPath(SRC))) {
     let d = null;
     try { d = run(c); } catch (e) { d = e; }
     assert(Array.isArray(d) && d.length === 0, `${why}: no diagnostic; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : d)}`);
+  }
+
+  // ---- v0.4: FR-107, FR-108, FR-112 and FR-206 extended to collections; FR-129, FR-308 -----------------
+  const LIB = 'eg.library.json', ROS = 'eg.roster.json';
+  const L = (expression, language = 'jsonpath') => ({ language, expression, confidence: 'authoritative' });
+  const BASE = {
+    [LIB]: ['NSC-A03 /entities/0/attributes/0/absence', 'NSC-A03 /entities/1/attributes/0/absence'],
+    [ROS]: ['NSC-A03 /entities/0/attributes/0/absence', 'NSC-A02 /entities/2/attributes/0/absence'],
+  };
+  for (const [f, want] of Object.entries(BASE)) {
+    let d = null;
+    try { d = run(fixture(f)); } catch (e) { d = e; }
+    assert(Array.isArray(d) && JSON.stringify(pairs(d)) === JSON.stringify([...want].sort()),
+      `§9.1 v0.4: ${f} gives ${JSON.stringify(want)} from rules-value; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+  }
+  // an attribute of another entity reading the same member of the same records
+  const shared = (c) => { c.entities[4].attributes.push({ ...c.entities[0].attributes[1], id: 'att:duty/label', name: 'label' }); };
+
+  // [requirement, fixture, edit, added pairs]
+  const NEG4 = [
+    ['FR-107 per-collection locator in a language not allowed inside the collection', ROS, (c) => { c.collections[2].locators['att:agent/name'] = L('member', 'column'); }, ['NSC-R07 /collections/2/locators/att:agent~1name/language']],
+    ['FR-107 jsonpath attribute locator inside a collection with parent', LIB, (c) => { c.entities[2].attributes[0].source.locator = L('$'); }, ['NSC-R07 /entities/2/attributes/0/source/locator/language']],
+    ['FR-107 effective locator fails in one of two contributing collections', ROS, (c) => { c.entities[2].attributes[0].source.locator = L('$.member'); }, ['NSC-R07 /entities/2/attributes/0/source/locator/language']],
+    ['FR-107 collection-with-parent locator in a language not allowed inside the parent', LIB, (c) => { c.collections[2].locator = L('authors', 'column'); }, ['NSC-R07 /collections/2/locator/language']],
+    ['FR-108 collection-with-parent locator outside the profile', LIB, (c) => { c.collections[2].locator = L('$..authors'); }, ['NSC-R08 /collections/2/locator/expression']],
+    ['FR-112 collection normalization pattern does not compile', LIB, (c) => { c.collections[2].normalization[1].pattern = '('; }, ['NSC-R12 /collections/2/normalization/1/pattern']],
+    ['FR-206 collection normalization splits an integer', LIB, (c) => { c.collections[2].normalization = [{ operation: 'parse-integer' }, { operation: 'split', separator: ';' }]; }, ['NSC-X06 /collections/2/normalization/1']],
+    ['FR-129 repeated step id in an attribute sequence', LIB, (c) => { c.entities[0].attributes[2].normalization[1].id = 'step:subject-entries'; }, ['NSC-R29 /entities/0/attributes/2/normalization/1/id']],
+    ['FR-129 repeated step id in a collection sequence', LIB, (c) => { c.collections[2].normalization[1].id = 'step:credit-parts'; }, ['NSC-R29 /collections/2/normalization/1/id']],
+    ['FR-129 repeated step id in the default string operations', LIB, (c) => { c.normalization = { defaultStringOperations: [{ operation: 'trim', id: 'step:t' }, { operation: 'trim', id: 'step:t' }] }; }, ['NSC-R29 /normalization/defaultStringOperations/1/id']],
+    ['FR-201 placeholder per-collection locator', ROS, (c) => { c.collections[2].locators['att:agent/name'].confidence = 'placeholder'; }, ['NSC-X01 /collections/2/locators/att:agent~1name']],
+    ['FR-308 two owners read the same member of the same records', ROS, shared, ['NSC-A08 /entities/4/attributes/1']],
+  ];
+  for (const [why, f, edit, add] of NEG4) {
+    const c = fixture(f);
+    edit(c);
+    const snapshot = JSON.stringify(c);
+    let d, err = null;
+    try { d = run(c); } catch (e) { err = e; }
+    assert(err === null && Array.isArray(d), `${why}: checkValue returns an array without throwing`);
+    if (!Array.isArray(d)) continue;
+    const want = [...BASE[f], ...add].sort();
+    assert(JSON.stringify(pairs(d)) === JSON.stringify(want), `${why}: ${JSON.stringify(want)}; got ${JSON.stringify(pairs(d))}`);
+    for (const p of add) {
+      const x = d.find((y) => y.code + ' ' + y.path === p) || {};
+      assert(x.class === CLASS[p[4]] && x.level === 2 && typeof x.message === 'string' && x.message.length > 0,
+        `${why}: ${p} has class ${CLASS[p[4]]}, level 2, a message`);
+    }
+    assert(JSON.stringify(c) === snapshot, `§2 P4: ${why}: the contract is not modified`);
+  }
+
+  // Edits that add nothing (the baseline only)
+  const CLEAN4 = [
+    // FR-129 is per sequence: book.authors and col:author-credits already share step ids in the fixture
+    ['FR-129 the same id in two sequences', LIB, (c) => { c.entities[0].attributes[2].normalization[0].id = 'step:credit-parts'; }],
+    ['FR-107 a json-pointer per-collection locator', ROS, (c) => { c.collections[2].locators['att:agent/name'] = L('/member', 'json-pointer'); }],
+    ['FR-206 a collection normalization of string operations only', LIB, (c) => { c.collections[2].normalization.push({ operation: 'trim' }); }],
+    ['FR-308 two attributes of one entity read the same member', ROS, (c) => { c.entities[0].attributes.push({ ...c.entities[0].attributes[1], id: 'att:group/label2', name: 'label2' }); }],
+  ];
+  for (const [why, f, edit] of CLEAN4) {
+    const c = fixture(f);
+    edit(c);
+    let d = null;
+    try { d = run(c); } catch (e) { d = e; }
+    assert(Array.isArray(d) && JSON.stringify(pairs(d)) === JSON.stringify([...BASE[f]].sort()),
+      `${why}: nothing beyond the baseline; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
   }
 }

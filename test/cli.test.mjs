@@ -1,5 +1,5 @@
 // Pinned test for module `cli` (cli/nsc-validate.mjs).
-// Covers: §7.2 FR-501 output, FR-502 exit codes, FR-503 --max-level and --pretty. Runs the script with the
+// Covers: §7.2 FR-501 output, FR-502 exit codes, FR-503 --max-level and --pretty, FR-504 --target. Runs the script with the
 // same Node binary that runs the tests. Exit code 3 (assessment failed) cannot be produced from a file and
 // is not exercised. Skips until the script and src/nsc-validator.mjs both exist (a rebuild may remove the
 // validator while the script remains). Temporary files go to the OS temp directory, never fixtures.
@@ -61,6 +61,27 @@ if (existsSync(CLI) && existsSync(fileURLToPath(SRC))) {
     assert(/\r?\n[ \t]+\S/.test(pretty.stdout) && pretty.stdout !== expectClean + '\n', '§7.2 FR-503: --pretty output is indented (spaces or tabs), not canonical');
     // member order is not fixed for --pretty, so compare through the canonical form
     assert(V.serializeReport(parse(pretty.stdout)) === expectClean, '§7.2 FR-503: --pretty prints the same report');
+
+    // FR-504: --target <file>, any number of times, read as bytes and passed in targets in the order given
+    const lib = JSON.parse(readFileSync(fx('eg.library.json'), 'utf8'));
+    lib.entities[0].attributes[2].value.targetEntity = { contract: { contractId: 'nsc:eg:roster', sha256: 'c327ffd4c88573815a8434b56cd67b85a0e2d82a560e1411a133563e405182da' }, entity: 'ent:group' };
+    lib.provenance.contractSha256 = V.hash(lib);
+    const libFile = join(tmp, 'library-external.json'); writeFileSync(libFile, JSON.stringify(lib));
+    const noTarget = run(libFile);
+    assert(noTarget.status === 2 && parse(noTarget.stdout).diagnostics?.some((d) => d.code === 'NSC-X08'), `§7.2 FR-504: without --target the reference is blocked by NSC-X08 (exit ${noTarget.status})`);
+    const other = JSON.parse(readFileSync(fx('eg.roster.json'), 'utf8')); other.label = 'changed';
+    const otherFile = join(tmp, 'roster-other.json'); writeFileSync(otherFile, JSON.stringify(other));
+    const withTarget = run(libFile, '--target', fx('eg.roster.json'));
+    assert(withTarget.status === 0, `§7.2 FR-504: with the pinned target the contract is ready, exit 0 (got ${withTarget.status}; stderr ${withTarget.stderr})`);
+    assert(withTarget.stdout === V.serializeReport(V.validate(bytesOf(libFile), { targets: [bytesOf(fx('eg.roster.json'))] })) + '\n',
+      '§7.2 FR-504: the --target report matches the library given the target bytes');
+    const two = run(libFile, '--target', otherFile, '--target', fx('eg.roster.json'), '--max-level', '2');
+    assert(two.status === 0 && parse(two.stdout).options?.targets?.length === 2, '§7.2 FR-504: --target may be given more than once');
+    assert(two.stdout === V.serializeReport(V.validate(bytesOf(libFile), { maxLevel: 2, targets: [bytesOf(otherFile), bytesOf(fx('eg.roster.json'))] })) + '\n',
+      '§7.2 FR-504: several targets are passed in the order given');
+    const lost = run(libFile, '--target', join(tmp, 'no-such-target.json'));
+    assert(lost.status === 64 && lost.stdout === '' && lost.stderr.trim().length > 0 && lost.stderr.trim().split('\n').length === 1,
+      `§7.2 FR-504: an unreadable --target file exits 64 with a one-line message and no report (got ${lost.status})`);
 
     // FR-502: 64 when no file is given or it cannot be read, with a one-line message on stderr
     for (const [why, args] of [['no file argument', []], ['a missing file', [join(tmp, 'does-not-exist.json')]]]) {

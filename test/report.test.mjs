@@ -22,8 +22,8 @@ if (existsSync(fileURLToPath(SRC))) {
     const r = faultReport(maxLevel, level);
     const label = `§6.2 FR-99: faultReport(${maxLevel}, ${level})`;
     assert(Object.keys(r).sort().join(',') === MEMBERS.split(',').sort().join(','), `${label} has exactly the §6.1 members`);
-    assert(r.validator === 'nsc-val/0.3' && r.schemaVersion === '1.0-draft.3' &&
-      r.schemaSha256 === '59ff1b52a884a9f35e9b2e0bd73981f8ee079c5fea2cb05c3a74daad3d25663b', `${label}: version identifiers (§3.3)`);
+    assert(r.validator === 'nsc-val/0.4' && r.schemaVersion === '1.0-draft.4' &&
+      r.schemaSha256 === 'f121c14a093809a0aee58473f241849e55cb47b7c7a2dae3456962d229b094b4', `${label}: version identifiers (§3.3)`);
     assert(typeof r.build === 'string' && r.build.length > 0, `${label}: build is a non-empty string`);
     assert(r.options && r.options.maxLevel === maxLevel && Object.keys(r.options).join(',') === 'maxLevel', `${label}: options echo maxLevel`);
     assert(r.assessment === 'failed' && r.valid === false, `${label}: assessment failed, not valid`);

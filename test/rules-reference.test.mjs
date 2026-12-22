@@ -1,6 +1,7 @@
 // Pinned test for module `rules-reference` (src/rules-reference.mjs).
-// Covers: §8.1 and the rules this module owns: FR-101 FR-102 FR-103 FR-104 FR-105 FR-106 FR-109 FR-111
-// FR-121 FR-202 FR-204 FR-305 FR-307. Each negative is an edit to a clean fixture that, across the whole
+// Covers: §8.1, §3.4 and §12 (profiles), and the rules this module owns: FR-101 FR-102 FR-103 FR-104 FR-105 FR-106 FR-109 FR-111
+// FR-121 FR-122 FR-123 FR-124 FR-125 FR-126 FR-127 FR-128 FR-130 FR-202 FR-204 FR-208 FR-209 FR-305 FR-307.
+// Each negative is an edit to a clean fixture that, across the whole
 // validator, produces exactly one diagnostic (§9.3); here it must come from this module, at its path.
 // Skips until the module exists.
 import { assert } from './_assert.mjs';
@@ -99,4 +100,113 @@ if (existsSync(fileURLToPath(SRC))) {
   delete t.collections[0].artifact;
   const dt = safeRun(t);
   assert(Array.isArray(dt) && dt.length === 0, '§8.1 T-17: an implicit single-artifact binding gives no diagnostic');
+
+  // ---- v0.4: FR-122 to FR-128, FR-130, FR-202 by profile, FR-208, FR-209 --------------------------------
+  const LIB = 'eg.library.json', ROS = 'eg.roster.json';
+  const ROSTER_SHA = 'c327ffd4c88573815a8434b56cd67b85a0e2d82a560e1411a133563e405182da';
+  const tgt = (sha = ROSTER_SHA, contract = fixture(ROS)) => [{ contractId: 'nsc:eg:roster', sha256: sha, contract }];
+  const run4 = (c, targets = []) => checkReference(c, buildIndex(c, targets));
+  const BASE = { [LIB]: [], [ROS]: ['NSC-A05 /entities/3/identity', 'NSC-A05 /entities/4/identity'] };
+  const external = (c, entity = 'ent:group') => {
+    c.entities[0].attributes[2].value.targetEntity = { contract: { contractId: 'nsc:eg:roster', sha256: ROSTER_SHA }, entity };
+  };
+  // the library with book.subjects matched by component instead of by its own value
+  const matched = (c) => {
+    const a = c.entities[0].attributes[2];
+    delete a.source; delete a.normalization;
+    a.value.cardinality = { min: 0, max: 1 };
+    a.value.match = [{ targetComponent: 'att:subject/code', attribute: 'att:book/title' }];
+  };
+
+  for (const [f, want] of Object.entries(BASE)) {
+    const d = safeRun(fixture(f));
+    assert(Array.isArray(d) && JSON.stringify(pairs(d)) === JSON.stringify(want), `§9.1 v0.4: ${f} gives ${JSON.stringify(want)} from rules-reference; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+  }
+  {
+    const m = fixture(LIB); matched(m);
+    const d = safeRun(m);
+    assert(Array.isArray(d) && d.length === 0, `FR-127: a reference matched by component, correctly, gives nothing; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+  }
+
+  // [why, fixture, edit, expected added pairs, targets]
+  const NEG4 = [
+    ['FR-122 profile in a 1.0 contract', J, (c) => { c.profile = 'nsc-exec/1'; }, ['NSC-R22 /profile']],
+    ['FR-122 assurance in a 1.0 contract', J, (c) => { c.entities[0].identity.assurance = 'source-key'; }, ['NSC-R22 /entities/0/identity/assurance']],
+    ['FR-122 contributes in a 1.0 contract', J, (c) => { c.collections[0].contributes = c.entities[0].attributes.map((a) => a.id); }, ['NSC-R22 /collections/0/contributes']],
+    ['FR-122 locators in a 1.0 contract', J, (c) => { c.collections[0].locators = { 'att:issue.key': loc('$.key') }; }, ['NSC-R22 /collections/0/locators']],
+    ['FR-122 resolution in a 1.0 contract', J, (c) => { c.entities[0].attributes[5].value.resolution = 'value'; }, ['NSC-R22 /entities/0/attributes/5/value/resolution']],
+    ['FR-122 entity source in a 1.0 contract', J, (c) => { c.entities[0].source = { sourceId: '10001' }; }, ['NSC-R22 /entities/0/source']],
+    ['FR-122 supertypes in a 1.0 contract', J, (c) => { c.entities[1].supertypes = ['ent:issue']; }, ['NSC-R22 /entities/1/supertypes']],
+    ['FR-122 step id in a 1.0 contract', J, (c) => { c.entities[0].attributes[2].normalization[0].id = 'step:text'; }, ['NSC-R22 /entities/0/attributes/2/normalization/0/id']],
+    ['FR-123 parent names no collection', LIB, (c) => { c.collections[2].parent = 'col:ghost'; }, ['NSC-R23 /collections/2/parent']],
+    ['FR-123 parent cycle', LIB, (c) => { c.collections[2].parent = 'col:author-credits'; }, ['NSC-R23 /collections/2/parent']],
+    ['FR-124 contributes names no attribute', ROS, (c) => { c.collections[2].contributes.push('att:ghost'); }, ['NSC-R24 /collections/2/contributes/2']],
+    ['FR-124 contributes leaves out the identity component', ROS, (c) => { c.collections[2].contributes = ['att:agent/note']; delete c.collections[2].locators; }, ['NSC-R24 /collections/2/contributes']],
+    ['FR-124 locators names an attribute not contributed', ROS, (c) => { c.collections[2].locators['att:group/label'] = loc('$.label'); }, ['NSC-R24 /collections/2/locators/att:group~1label']],
+    ['FR-125 designation under direct', LIB, (c) => { c.entities[0].identity.assurance = 'designation'; }, ['NSC-R25 /entities/0/identity/assurance']],
+    ['FR-125 assurance under provisional', ROS, (c) => { c.entities[3].identity.assurance = 'source-key'; }, ['NSC-R25 /entities/3/identity/assurance']],
+    ['FR-126 same-location to a non-provisional target', ROS, (c) => { c.entities[3].attributes[1].value.targetEntity = 'ent:group'; }, ['NSC-R26 /entities/3/attributes/1/value/resolution']],
+    ['FR-127 match on a reference attribute', LIB, (c) => { matched(c); c.entities[0].attributes[2].value.match[0].attribute = 'att:book/authors'; }, ['NSC-R27 /entities/0/attributes/2/value/match/0/attribute']],
+    ['FR-127 match components differ from the target identity', LIB, (c) => { matched(c); c.entities[0].attributes[2].value.match[0].targetComponent = 'att:subject/label'; }, ['NSC-R27 /entities/0/attributes/2/value/match']],
+    ['FR-127 match on a multi-valued reference', LIB, (c) => { matched(c); c.entities[0].attributes[2].value.cardinality.max = '*'; }, ['NSC-R27 /entities/0/attributes/2/value/cardinality']],
+    ['FR-128 another contract, contained', LIB, (c) => { external(c); c.entities[0].attributes[2].value.containment = 'contained'; }, ['NSC-R28 /entities/0/attributes/2/value/containment'], tgt()],
+    ['FR-128 supplied target with another digest', LIB, (c) => { external(c); }, ['NSC-R28 /entities/0/attributes/2/value/targetEntity/contract/sha256'], tgt('0'.repeat(64))],
+    ['FR-128 supplied target without the entity', LIB, (c) => { external(c, 'ent:ghost'); }, ['NSC-R28 /entities/0/attributes/2/value/targetEntity/entity'], tgt()],
+    ['FR-130 supertype names no entity', LIB, (c) => { c.entities[2].supertypes = ['ent:ghost']; }, ['NSC-R30 /entities/2/supertypes/0']],
+    ['FR-130 supertype is the entity itself', LIB, (c) => { c.entities[2].supertypes = ['ent:author']; }, ['NSC-R30 /entities/2/supertypes/0']],
+    ['FR-202 nsc-exec/2: by value to a provisional target', ROS, (c) => { c.entities[0].attributes[3].value.targetEntity = 'ent:act'; }, ['NSC-X02 /entities/0/attributes/3/value/targetEntity']],
+    ['FR-202 nsc-exec/2: composite target without match', LIB, (c) => { c.entities[1].identity = { strategy: 'composite', components: ['att:subject/code', 'att:subject/label'], collisionPolicy: 'report' }; c.entities[1].attributes[1].value.cardinality = { min: 1, max: 1 }; }, ['NSC-X02 /entities/0/attributes/2/value/targetEntity']],
+    ['FR-202 nsc-exec/2: two-component observation target without match', LIB, (c) => { c.entities[2].identity.components.push('att:author/extra'); c.entities[2].attributes.push({ ...c.entities[2].attributes[0], id: 'att:author/extra', name: 'extra' }); }, ['NSC-X02 /entities/0/attributes/3/value/targetEntity']],
+    ['FR-208 another contract, not supplied', LIB, (c) => { external(c); }, ['NSC-X08 /entities/0/attributes/2/value/targetEntity']],
+    ['FR-209 a 1.1 contract under nsc-exec/1 with a parts collection', LIB, (c) => { c.profile = 'nsc-exec/1'; c.entities[0].attributes.splice(3, 1); }, ['NSC-X09 /collections/2/parent']],
+  ];
+  for (const [why, f, edit, add, targets = []] of NEG4) {
+    const c = fixture(f); edit(c);
+    const snapshot = JSON.stringify(c);
+    let d, err = null;
+    try { d = run4(c, targets); } catch (e) { err = e; }
+    assert(err === null && Array.isArray(d), `${why}: checkReference returns an array without throwing`);
+    if (!Array.isArray(d)) continue;
+    const want = [...(BASE[f] || []), ...add].sort();
+    assert(JSON.stringify(pairs(d)) === JSON.stringify(want), `${why}: ${JSON.stringify(want)}; got ${JSON.stringify(pairs(d))}`);
+    for (const p of add) {
+      const x = d.find((y) => y.code + ' ' + y.path === p) || {};
+      assert(x.class === CLASS[p[4]] && x.level === 2 && typeof x.message === 'string' && x.message.length > 0, `${why}: ${p} has class ${CLASS[p[4]]}, level 2, a message`);
+    }
+    assert(JSON.stringify(c) === snapshot, `§2 P4: ${why}: the contract is not modified`);
+  }
+
+  // Cases with several diagnostics
+  {
+    const c = fixture(LIB); c.entities[1].supertypes = ['ent:author']; c.entities[2].supertypes = ['ent:subject'];
+    const d = safeRun(c);
+    assert(Array.isArray(d) && JSON.stringify(pairs(d)) === JSON.stringify(['NSC-R30 /entities/1/supertypes', 'NSC-R30 /entities/2/supertypes']),
+      `FR-130: a two-entity supertype cycle gives NSC-R30 at each entity's /supertypes; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+  }
+  {
+    const c = fixture(ROS); c.collections.push({ ...c.collections[5], id: 'col:duties-2' });
+    const d = safeRun(c);
+    assert(Array.isArray(d) && JSON.stringify(pairs(d)) === JSON.stringify([...BASE[ROS], 'NSC-R26 /entities/1/attributes/1/value/resolution', 'NSC-R26 /entities/3/attributes/1/value/resolution'].sort()),
+      `FR-126: two aligned target collections are not exactly one, for each same-location reference; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+  }
+  {
+    const c = fixture(LIB); external(c);
+    const d = run4(c, tgt());
+    assert(Array.isArray(d) && d.length === 0, `FR-128 FR-208: the pinned target supplied: no diagnostic; got ${JSON.stringify(pairs(d))}`);
+    const d2 = run4(c, [...tgt('0'.repeat(64)), ...tgt()]);
+    assert(Array.isArray(d2) && d2.length === 0, 'FR-128: the pin is met when any supplied contract with that contractId has the digest');
+  }
+  // FR-209 and FR-202 under nsc-exec/1: the 1.1 fixtures without profile (§9.5, this module's share)
+  {
+    const c = fixture(LIB); delete c.profile;
+    const d = safeRun(c);
+    assert(Array.isArray(d) && JSON.stringify(pairs(d)) === JSON.stringify(['NSC-X02 /entities/0/attributes/3/value/targetEntity', 'NSC-X09 /collections/2/parent']),
+      `§9.5: eg.library without profile; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+    const r = fixture(ROS); delete r.profile;
+    const dr = safeRun(r);
+    const want = [...BASE[ROS], 'NSC-X02 /entities/0/attributes/2/value/targetEntity', 'NSC-X02 /entities/0/attributes/3/value/targetEntity',
+      'NSC-X09 /collections/1/parent', 'NSC-X09 /collections/2/contributes', 'NSC-X09 /collections/2/locators', 'NSC-X09 /collections/3/parent',
+      'NSC-X09 /collections/3/contributes', 'NSC-X09 /entities/1/attributes/1/value/resolution', 'NSC-X09 /entities/3/attributes/1/value/resolution'].sort();
+    assert(Array.isArray(dr) && JSON.stringify(pairs(dr)) === JSON.stringify(want), `§9.5: eg.roster without profile; got ${JSON.stringify(Array.isArray(dr) ? pairs(dr) : String(dr))}`);
+  }
 }

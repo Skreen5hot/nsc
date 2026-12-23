@@ -1,0 +1,65 @@
+{
+  "version": "demo-library-nsc/1-synthetic",
+  "source": {},
+  "collections": [
+    {"id": "book-rows", "entity": "book", "locator": {"expression": "$.catalogue.books[*]"}},
+    {"id": "author-credits", "entity": "author", "locator": {"expression": "$.catalogue.books[*]"}},
+    {"id": "subject-index", "entity": "subject", "locator": {"expression": "$.catalogue.subjectIndex[*]"}}
+  ],
+  "entities": [
+    {
+      "id": "book",
+      "identity": {"strategy": "direct", "components": ["isbn"], "collisionPolicy": "report", "missingPolicy": "quarantine"},
+      "attributes": [
+        {"id": "isbn", "source": {"locator": {"expression": "$.isbn"}}},
+        {"id": "title", "source": {"locator": {"expression": "$.title"}}},
+        {
+          "id": "ref-subjects",
+          "source": {"locator": {"expression": "$.subjects"}},
+          "absence": {"empty": "no-value"},
+          "derivations": [
+            {"id": "subject-entries", "version": "1", "kind": "split", "separator": "|"},
+            {"id": "subject-code", "version": "1", "kind": "prefix-before", "separator": " - ", "input": "subject-entries"}
+          ],
+          "value": {"kind": "reference", "targetEntity": "subject", "derivation": "subject-code"}
+        },
+        {
+          "id": "ref-authors",
+          "source": {"locator": {"expression": "$.authors"}},
+          "absence": {"empty": "no-value"},
+          "derivations": [
+            {"id": "credit-parts", "version": "1", "kind": "split", "separator": ";"},
+            {"id": "author-name", "version": "1", "kind": "prefix-before", "separator": " (", "input": "credit-parts"}
+          ],
+          "value": {"kind": "reference", "targetEntity": "author", "derivation": "author-name"}
+        }
+      ]
+    },
+    {
+      "id": "author",
+      "identity": {
+        "strategy": "designation-only", "collisionPolicy": "report", "missingPolicy": "quarantine",
+        "sources": [{"id": "book-credits", "components": ["credit"], "derivation": "author-name", "attributes": ["credit"]}]
+      },
+      "attributes": [
+        {
+          "id": "credit",
+          "source": {"locator": {"expression": "$.authors"}},
+          "absence": {"empty": "no-value"},
+          "derivations": [
+            {"id": "credit-parts", "version": "1", "kind": "split", "separator": ";"},
+            {"id": "author-name", "version": "1", "kind": "prefix-before", "separator": " (", "input": "credit-parts"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "subject",
+      "identity": {"strategy": "designation-only", "components": ["code"], "collisionPolicy": "report", "missingPolicy": "quarantine"},
+      "attributes": [
+        {"id": "code", "source": {"locator": {"expression": "$.code"}}},
+        {"id": "label", "source": {"locator": {"expression": "$.label"}}}
+      ]
+    }
+  ]
+}

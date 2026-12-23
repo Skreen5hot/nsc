@@ -58,6 +58,13 @@ function contract(id, scenario, sourceFile, collections, entities, control) {
   };
 }
 
+// Expectations that depend on Evidence Graph's answers of 2026-12-22 (SDD-NSC-2026-12-22-evidence-graph-fixture-correction
+// §4). They are not agreed until an independent review checks them, so the controls are marked, not changed.
+const EG_PENDING = 'Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: ';
+const PENDING_COMMON = [
+  EG_PENDING + 'the controls declare no trimming. This control declares none',
+  EG_PENDING + 'emptyString no-value on identity components and references, preserve on descriptive attributes. This control declares no-value on every attribute',
+];
 const A1 = contract('nsc:eg-step1:A1', 'A', 'A.source.json',
   [collection('col:book-rows', 'ent:book', '$.catalogue.books[*]'),
    collection('col:subject-index', 'ent:subject', '$.catalogue.subjectIndex[*]')],
@@ -74,7 +81,9 @@ const A1 = contract('nsc:eg-step1:A1', 'A', 'A.source.json',
      attr('att:subject/label', 'label', '$.label'),
    ])],
   { covers: ['book identity and collision', 'subject index', 'ref-subjects as a split reference', 'author names derived as strings (whitespace kept)', 'absence of an empty cell'],
-    excludes: ['author entity from parts (R2)', 'ref-authors as a reference (needs R2)', 'empty part giving no reference (R3/R5)', 'named intermediates and two-level part chains (R1)'] });
+    excludes: ['author entity from parts (R2)', 'ref-authors as a reference (needs R2)', 'empty part giving no reference (R3/R5)', 'named intermediates and two-level part chains (R1)'],
+    dependsOnEvidenceGraph: [...PENDING_COMMON,
+      EG_PENDING + 'one collision warning per colliding identity, listing every attribute whose original values differ, references included: book 978-0001 (title, ref-subjects, ref-authors)'] });
 
 const groupEntity = (extra = []) => entity('ent:group', 'group', { strategy: 'direct', components: ['att:group/g'], collisionPolicy: 'report' }, [
   key('att:group/g', 'g', '$.g'),
@@ -103,15 +112,22 @@ const B1parts = (actExtra = []) => [
      attr('att:duty/duty', 'duty', '$.duty'),
    ])],
 ];
+const B1pending = [...PENDING_COMMON,
+  EG_PENDING + 'one collision warning per colliding identity, listing every attribute whose original values differ, references included: group 01 (label, ref-items, ref-stewards) and agent Kai (member-note)',
+  EG_PENDING + 'an empty identity component never establishes an identity, so row 2 is quarantined once per identity source: group, item, agent from members, agent from stewards',
+  EG_PENDING + "absent references of a quarantined owner are recorded inside its quarantine record, not as reference rows; act row 2's ref-group is an absent reference row",
+  EG_PENDING + "act row 2's ref-duty resolves to duty row 2, and duty-name, with no absence policy, keeps its empty string as the value \"\"",
+];
 const B1 = contract('nsc:eg-step1:B1', 'B', 'B.source.json', ...B1parts(),
   { covers: ['group identity, quarantine and collision', 'agents from the member column only, with their notes', 'ref-stewards as a split reference (whitespace kept)', 'act and duty as provisional per-row records', "act's reference to group, with absence", 'item codes derived as strings'],
-    excludes: ['item entity from parts (R2)', 'agents from steward parts and source-specific contributions (R2, R4)', 'ref-duty same-observation references (R6)', 'empty part giving no reference (R3/R5)'] });
+    excludes: ['item entity from parts (R2)', 'agents from steward parts and source-specific contributions (R2, R4)', 'ref-duty same-observation references (R6)', 'empty part giving no reference (R3/R5)'],
+    dependsOnEvidenceGraph: B1pending });
 
 // R11 probe: a second, non-reference attribute on another entity reads the column `g` that group owns. If this is
 // valid, draft.3 cannot state an exclusive owner for a column.
 const B2 = contract('nsc:eg-step1:B2', 'B', 'B.source.json',
   ...B1parts([attr('att:act/g-copy', 'g (second owner)', '$.g')]),
-  { probe: 'R11 exclusive ownership', expect: 'valid: draft.3 has no rule that one attribute exclusively owns a column' });
+  { probe: 'R11 exclusive ownership', expect: 'valid: draft.3 has no rule that one attribute exclusively owns a column', dependsOnEvidenceGraph: B1pending });
 
 const out = { A1, B1, B2 };
 for (const [name, c] of Object.entries(out)) {

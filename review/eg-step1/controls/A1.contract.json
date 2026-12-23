@@ -261,7 +261,7 @@
     "generator": "hand-written step-1 control",
     "generatorVersion": "eg-step1/0",
     "generatedAt": "2026-12-22T00:00:00Z",
-    "contractSha256": "9fbbe47126439e2d9b901f0f4dc0d29776be25664902bc0a43f26dc8af99c14d"
+    "contractSha256": "c0be296c58762b9d9686900e473ffc5d98ebaf5248c593800f516a6023f8d133"
   },
   "extensions": {
     "nsc-eg:control": {
@@ -279,6 +279,11 @@
         "ref-authors as a reference (needs R2)",
         "empty part giving no reference (R3/R5)",
         "named intermediates and two-level part chains (R1)"
+      ],
+      "dependsOnEvidenceGraph": [
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: the controls declare no trimming. This control declares none",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: emptyString no-value on identity components and references, preserve on descriptive attributes. This control declares no-value on every attribute",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: one collision warning per colliding identity, listing every attribute whose original values differ, references included: book 978-0001 (title, ref-subjects, ref-authors)"
       ]
     }
   }

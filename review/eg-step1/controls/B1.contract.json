@@ -357,7 +357,7 @@
     "generator": "hand-written step-1 control",
     "generatorVersion": "eg-step1/0",
     "generatedAt": "2026-12-22T00:00:00Z",
-    "contractSha256": "12413036cb718b4853566af793f63213d70fcf90706098f3667034455df6268d"
+    "contractSha256": "009d7041bf3bbde34f8b29e6cb84ef49bb8c177df7e34da05c2166687e6336ce"
   },
   "extensions": {
     "nsc-eg:control": {
@@ -376,6 +376,14 @@
         "agents from steward parts and source-specific contributions (R2, R4)",
         "ref-duty same-observation references (R6)",
         "empty part giving no reference (R3/R5)"
+      ],
+      "dependsOnEvidenceGraph": [
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: the controls declare no trimming. This control declares none",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: emptyString no-value on identity components and references, preserve on descriptive attributes. This control declares no-value on every attribute",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: one collision warning per colliding identity, listing every attribute whose original values differ, references included: group 01 (label, ref-items, ref-stewards) and agent Kai (member-note)",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: an empty identity component never establishes an identity, so row 2 is quarantined once per identity source: group, item, agent from members, agent from stewards",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: absent references of a quarantined owner are recorded inside its quarantine record, not as reference rows; act row 2's ref-group is an absent reference row",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: act row 2's ref-duty resolves to duty row 2, and duty-name, with no absence policy, keeps its empty string as the value \"\""
       ]
     }
   }

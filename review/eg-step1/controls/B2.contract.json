@@ -382,14 +382,22 @@
     "generator": "hand-written step-1 control",
     "generatorVersion": "eg-step1/0",
     "generatedAt": "2026-12-22T00:00:00Z",
-    "contractSha256": "8d8681394a72bb618efc32768e7a57454581c84fd899e7c1158075e4e340abd5"
+    "contractSha256": "d1a322b313f38907ef913c6ff445f10797030f6f8eebe89df72c74cb4d17256c"
   },
   "extensions": {
     "nsc-eg:control": {
       "partial": true,
       "scenario": "B",
       "probe": "R11 exclusive ownership",
-      "expect": "valid: draft.3 has no rule that one attribute exclusively owns a column"
+      "expect": "valid: draft.3 has no rule that one attribute exclusively owns a column",
+      "dependsOnEvidenceGraph": [
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: the controls declare no trimming. This control declares none",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: emptyString no-value on identity components and references, preserve on descriptive attributes. This control declares no-value on every attribute",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: one collision warning per colliding identity, listing every attribute whose original values differ, references included: group 01 (label, ref-items, ref-stewards) and agent Kai (member-note)",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: an empty identity component never establishes an identity, so row 2 is quarantined once per identity source: group, item, agent from members, agent from stewards",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: absent references of a quarantined owner are recorded inside its quarantine record, not as reference rows; act row 2's ref-group is an absent reference row",
+        "Evidence Graph answer of 2026-12-22, not agreed until independently reviewed: act row 2's ref-duty resolves to duty row 2, and duty-name, with no absence policy, keeps its empty string as the value \"\""
+      ]
     }
   }
 }

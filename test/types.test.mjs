@@ -17,14 +17,14 @@ if (existsSync(fileURLToPath(SRC))) {
   assert(M.VALIDATOR === 'nsc-val/0.4', '§3.3: VALIDATOR is "nsc-val/0.4"');
   assert(M.PROFILE === 'nsc-exec/1', '§6.1: PROFILE is "nsc-exec/1"');
   assert(M.SCHEMA_VERSION === '1.0-draft.4', '§3.2: SCHEMA_VERSION is "1.0-draft.4"');
-  assert(M.SCHEMA_SHA256 === 'f121c14a093809a0aee58473f241849e55cb47b7c7a2dae3456962d229b094b4',
+  assert(M.SCHEMA_SHA256 === '26b2f52d2748312e4ff7b7d2199ba46125bec3346373721f2b1cf4cd8dac0f04',
     '§3.2: SCHEMA_SHA256 is the canonical-form digest of schema 1.0-draft.4');
 
-  // §5: the closed catalogue of 45 codes; the family fixes the class
-  const R = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '11', '12', '14', '16', '17', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30'];
+  // §5: the closed catalogue of 46 codes; the family fixes the class
+  const R = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '11', '12', '14', '16', '17', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31'];
   const X = ['01', '02', '03', '04', '05', '06', '07', '08', '09'];
   const A = ['01', '02', '03', '04', '05', '06', '07', '08'];
-  assert(R.length + X.length + A.length + 3 === 45, '§5: catalogue has 45 codes');
+  assert(R.length + X.length + A.length + 3 === 46, '§5: catalogue has 46 codes');
 
   assert(M.CLASS_OF('NSC-S00') === 'validity', '§5.1 FR-10: NSC-S00 is class validity');
   assert(M.CLASS_OF('NSC-S01') === 'validity', '§5.1 FR-11: NSC-S01 is class validity');

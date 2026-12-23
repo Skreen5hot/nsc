@@ -23,7 +23,7 @@ if (existsSync(fileURLToPath(SRC))) {
     const label = `§6.2 FR-99: faultReport(${maxLevel}, ${level})`;
     assert(Object.keys(r).sort().join(',') === MEMBERS.split(',').sort().join(','), `${label} has exactly the §6.1 members`);
     assert(r.validator === 'nsc-val/0.4' && r.schemaVersion === '1.0-draft.4' &&
-      r.schemaSha256 === 'f121c14a093809a0aee58473f241849e55cb47b7c7a2dae3456962d229b094b4', `${label}: version identifiers (§3.3)`);
+      r.schemaSha256 === '26b2f52d2748312e4ff7b7d2199ba46125bec3346373721f2b1cf4cd8dac0f04', `${label}: version identifiers (§3.3)`);
     assert(typeof r.build === 'string' && r.build.length > 0, `${label}: build is a non-empty string`);
     assert(r.options && r.options.maxLevel === maxLevel && Object.keys(r.options).join(',') === 'maxLevel', `${label}: options echo maxLevel`);
     assert(r.assessment === 'failed' && r.valid === false, `${label}: assessment failed, not valid`);

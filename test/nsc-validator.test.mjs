@@ -16,7 +16,7 @@ if (existsSync(fileURLToPath(SRC))) {
   const fixture = (n) => JSON.parse(raw(n).toString('utf8'));
   const expected = fixture('expected.json');
   const J = 'jira.clean.json', T = 'tabular.clean.json';
-  const SCHEMA_SHA = 'f121c14a093809a0aee58473f241849e55cb47b7c7a2dae3456962d229b094b4';
+  const SCHEMA_SHA = '26b2f52d2748312e4ff7b7d2199ba46125bec3346373721f2b1cf4cd8dac0f04';
   const CLASS = { S: 'validity', R: 'validity', X: 'readiness', A: 'advisory' };
   const MEMBERS = 'assessment,build,computedSha256,contractId,diagnostics,levelReached,options,readiness,schemaSha256,schemaVersion,summary,validator,valid';
   // Independent reference canonicalizer (RFC 8785 for the JSON values used here)
@@ -487,6 +487,7 @@ if (existsSync(fileURLToPath(SRC))) {
       ['/entities/0/attributes/5/value/targetEntity']],
     ['source on an entity', (c) => { c.entities[0].source = { sourceId: '10001' }; }, ['/entities/0/source']],
     ['supertypes on an entity', (c) => { c.entities[1].supertypes = ['ent:issue']; }, ['/entities/1/supertypes']],
+    ['restates on an attribute', (c) => { c.entities[1].attributes[0].restates = 'att:issue.key'; }, ['/entities/1/attributes/0/restates']],
   ];
   for (const [what, edit, paths] of V11) {
     const c = fixture(J); edit(c); rehash(c);
@@ -631,6 +632,7 @@ if (existsSync(fileURLToPath(SRC))) {
     ['FR-128', LIB, (c) => { external(c); c.entities[0].attributes[2].value.containment = 'contained'; }, 'NSC-R28', EXT.replace('targetEntity', 'containment'), [fixture(ROS)]],
     ['FR-129', LIB, (c) => { c.collections[2].normalization[1].id = 'step:credit-parts'; }, 'NSC-R29', '/collections/2/normalization/1/id'],
     ['FR-130', LIB, (c) => { c.entities[2].supertypes = ['ent:ghost']; }, 'NSC-R30', '/entities/2/supertypes/0'],
+    ['FR-131', LIB, (c) => { c.entities[2].attributes[0].restates = 'att:subject/label'; }, 'NSC-R31', '/entities/2/attributes/0/restates'],
     ['FR-202', ROS, (c) => { c.entities[0].attributes[3].value.targetEntity = 'ent:act'; }, 'NSC-X02', '/entities/0/attributes/3/value/targetEntity'],
     ['FR-206', LIB, (c) => { c.collections[2].normalization = [{ operation: 'parse-integer' }, { operation: 'split', separator: ';' }]; }, 'NSC-X06', '/collections/2/normalization/1'],
     ['FR-208', LIB, (c) => { external(c); }, 'NSC-X08', EXT],
@@ -638,8 +640,8 @@ if (existsSync(fileURLToPath(SRC))) {
     ['FR-308', ROS, (c) => { c.entities[4].attributes.push({ ...c.entities[0].attributes[1], id: 'att:duty/label', name: 'label' }); }, 'NSC-A08', '/entities/4/attributes/1'],
   ];
   const covered4 = new Set(NEG4.map((n) => n[0]));
-  assert(['FR-107', 'FR-112', 'FR-123', 'FR-124', 'FR-125', 'FR-126', 'FR-127', 'FR-128', 'FR-129', 'FR-130', 'FR-206', 'FR-208', 'FR-209', 'FR-308'].every((x) => covered4.has(x)),
-    'T-25: FR-123 to FR-130, FR-208, FR-209, FR-308 and the extensions of FR-107, FR-112 and FR-206 each have a negative');
+  assert(['FR-107', 'FR-112', 'FR-123', 'FR-124', 'FR-125', 'FR-126', 'FR-127', 'FR-128', 'FR-129', 'FR-130', 'FR-131', 'FR-206', 'FR-208', 'FR-209', 'FR-308'].every((x) => covered4.has(x)),
+    'T-25: FR-123 to FR-131, FR-208, FR-209, FR-308 and the extensions of FR-107, FR-112 and FR-206 each have a negative');
   for (const [req, f, edit, code, path, targets] of NEG4) {
     const c = fixture(f); edit(c); rehash(c);
     const r = targets ? validate(c, { targets }) : validate(c);
@@ -652,6 +654,17 @@ if (existsSync(fileURLToPath(SRC))) {
     const wantProfile = req === 'FR-209' ? 'nsc-exec/1' : 'nsc-exec/2';
     assert(r.valid === (fam !== 'R') && r.readiness.status === wantStatus && r.readiness.profile === wantProfile && r.levelReached === 2,
       `T-25 ${req}: valid=${fam !== 'R'}, readiness ${wantStatus} under ${wantProfile}; got valid=${r.valid} ${r.readiness.status} ${r.readiness.profile}`);
+  }
+  {
+    // §13.10 D36: an attribute that restates its supertype's attribute is valid and changes nothing else
+    const c = fixture(LIB); c.entities[2].supertypes = ['ent:subject']; c.entities[2].attributes[0].restates = 'att:subject/label'; rehash(c);
+    const r = validate(c);
+    assert(r.valid === true && r.levelReached === 2 && r.readiness.status === 'ready' && JSON.stringify(pairs(r)) === JSON.stringify(ordered(ADV[LIB])),
+      `§13.10 FR-131: restates naming the supertype's attribute is valid and ready with only the fixture's advisories; got ${show(r)}`);
+    const c2 = fixture(LIB); c2.entities[2].attributes[0].restates = 7; rehash(c2);
+    const r2 = validate(c2);
+    assert(r2.valid === false && r2.levelReached === 1 && r2.diagnostics.length > 0 && r2.diagnostics.every((d) => d.code === 'NSC-S01') && r2.diagnostics.some((d) => d.path === '/entities/2/attributes/0/restates'),
+      `§5.5: a restates that is not an id fails the schema at /entities/2/attributes/0/restates; got ${show(r2)}`);
   }
 
   // ---- T-12 and report invariants (§6.1 to §6.4), over every report the suite produced --------------

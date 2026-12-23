@@ -1,6 +1,6 @@
 // Pinned test for module `rules-reference` (src/rules-reference.mjs).
 // Covers: §8.1, §3.4 and §12 (profiles), and the rules this module owns: FR-101 FR-102 FR-103 FR-104 FR-105 FR-106 FR-109 FR-111
-// FR-121 FR-122 FR-123 FR-124 FR-125 FR-126 FR-127 FR-128 FR-130 FR-202 FR-204 FR-208 FR-209 FR-305 FR-307.
+// FR-121 FR-122 FR-123 FR-124 FR-125 FR-126 FR-127 FR-128 FR-130 FR-131 FR-202 FR-204 FR-208 FR-209 FR-305 FR-307.
 // Each negative is an edit to a clean fixture that, across the whole
 // validator, produces exactly one diagnostic (§9.3); here it must come from this module, at its path.
 // Skips until the module exists.
@@ -145,7 +145,7 @@ if (existsSync(fileURLToPath(SRC))) {
     assert(Array.isArray(d) && d.some((x) => x.code === 'NSC-R01'), `${why}: FR-101 still reports the repeated id`);
   }
 
-  // ---- v0.4: FR-122 to FR-128, FR-130, FR-202 by profile, FR-208, FR-209 --------------------------------
+  // ---- v0.4: FR-122 to FR-128, FR-130, FR-131, FR-202 by profile, FR-208, FR-209 -------------------------
   const LIB = 'eg.library.json', ROS = 'eg.roster.json';
   const ROSTER_SHA = 'c327ffd4c88573815a8434b56cd67b85a0e2d82a560e1411a133563e405182da';
   const tgt = (sha = ROSTER_SHA, contract = fixture(ROS)) => [{ contractId: 'nsc:eg:roster', sha256: sha, contract }];
@@ -182,6 +182,9 @@ if (existsSync(fileURLToPath(SRC))) {
     ['FR-122 entity source in a 1.0 contract', J, (c) => { c.entities[0].source = { sourceId: '10001' }; }, ['NSC-R22 /entities/0/source']],
     ['FR-122 supertypes in a 1.0 contract', J, (c) => { c.entities[1].supertypes = ['ent:issue']; }, ['NSC-R22 /entities/1/supertypes']],
     ['FR-122 step id in a 1.0 contract', J, (c) => { c.entities[0].attributes[2].normalization[0].id = 'step:text'; }, ['NSC-R22 /entities/0/attributes/2/normalization/0/id']],
+    // FR-130 and FR-131 are checked only in a 1.1 contract: in a 1.0 contract only FR-122 reports the member
+    ['FR-122 restates in a 1.0 contract, naming no attribute', J, (c) => { c.entities[1].attributes[0].restates = 'att:ghost'; }, ['NSC-R22 /entities/1/attributes/0/restates']],
+    ['FR-122 supertypes in a 1.0 contract, naming no entity', J, (c) => { c.entities[1].supertypes = ['ent:ghost']; }, ['NSC-R22 /entities/1/supertypes']],
     ['FR-123 parent names no collection', LIB, (c) => { c.collections[2].parent = 'col:ghost'; }, ['NSC-R23 /collections/2/parent']],
     ['FR-123 parent cycle', LIB, (c) => { c.collections[2].parent = 'col:author-credits'; }, ['NSC-R23 /collections/2/parent']],
     ['FR-124 contributes names no attribute', ROS, (c) => { c.collections[2].contributes.push('att:ghost'); }, ['NSC-R24 /collections/2/contributes/2']],
@@ -198,6 +201,11 @@ if (existsSync(fileURLToPath(SRC))) {
     ['FR-128 supplied target without the entity', LIB, (c) => { external(c, 'ent:ghost'); }, ['NSC-R28 /entities/0/attributes/2/value/targetEntity/entity'], tgt()],
     ['FR-130 supertype names no entity', LIB, (c) => { c.entities[2].supertypes = ['ent:ghost']; }, ['NSC-R30 /entities/2/supertypes/0']],
     ['FR-130 supertype is the entity itself', LIB, (c) => { c.entities[2].supertypes = ['ent:author']; }, ['NSC-R30 /entities/2/supertypes/0']],
+    ['FR-131 restates, the entity has no supertypes', LIB, (c) => { c.entities[2].attributes[0].restates = 'att:subject/label'; }, ['NSC-R31 /entities/2/attributes/0/restates']],
+    ['FR-131 restates an attribute of an entity that is not an ancestor', LIB, (c) => { c.entities[2].supertypes = ['ent:subject']; c.entities[2].attributes[0].restates = 'att:book/title'; }, ['NSC-R31 /entities/2/attributes/0/restates']],
+    ['FR-131 restates no attribute', LIB, (c) => { c.entities[2].supertypes = ['ent:subject']; c.entities[2].attributes[0].restates = 'att:ghost'; }, ['NSC-R31 /entities/2/attributes/0/restates']],
+    ['FR-131 restates an attribute of its own entity', LIB, (c) => { c.entities[2].supertypes = ['ent:subject']; c.entities[2].attributes[0].restates = 'att:author/credit'; }, ['NSC-R31 /entities/2/attributes/0/restates']],
+    ['FR-131 the only supertype names no entity', LIB, (c) => { c.entities[2].supertypes = ['ent:ghost']; c.entities[2].attributes[0].restates = 'att:subject/label'; }, ['NSC-R30 /entities/2/supertypes/0', 'NSC-R31 /entities/2/attributes/0/restates']],
     ['FR-202 nsc-exec/2: by value to a provisional target', ROS, (c) => { c.entities[0].attributes[3].value.targetEntity = 'ent:act'; }, ['NSC-X02 /entities/0/attributes/3/value/targetEntity']],
     ['FR-202 nsc-exec/2: composite target without match', LIB, (c) => { c.entities[1].identity = { strategy: 'composite', components: ['att:subject/code', 'att:subject/label'], collisionPolicy: 'report' }; c.entities[1].attributes[1].value.cardinality = { min: 1, max: 1 }; }, ['NSC-X02 /entities/0/attributes/2/value/targetEntity']],
     ['FR-202 nsc-exec/2: two-component observation target without match', LIB, (c) => { c.entities[2].identity.components.push('att:author/extra'); c.entities[2].attributes.push({ ...c.entities[2].attributes[0], id: 'att:author/extra', name: 'extra' }); }, ['NSC-X02 /entities/0/attributes/3/value/targetEntity']],
@@ -218,6 +226,43 @@ if (existsSync(fileURLToPath(SRC))) {
       assert(x.class === CLASS[p[4]] && x.level === 2 && typeof x.message === 'string' && x.message.length > 0, `${why}: ${p} has class ${CLASS[p[4]]}, level 2, a message`);
     }
     assert(JSON.stringify(c) === snapshot, `§2 P4: ${why}: the contract is not modified`);
+  }
+
+  // FR-131: restates that name an attribute of an ancestor
+  {
+    const RESTATES = [
+      ['of the direct supertype', (c) => { c.entities[2].supertypes = ['ent:subject']; c.entities[2].attributes[0].restates = 'att:subject/label'; }, []],
+      ['of a supertype of a supertype', (c) => { c.entities[0].supertypes = ['ent:author']; c.entities[2].supertypes = ['ent:subject']; c.entities[0].attributes[1].restates = 'att:subject/label'; }, []],
+      ['on a supertype cycle: the other entity is an ancestor, the entity itself is not', (c) => {
+        c.entities[1].supertypes = ['ent:author']; c.entities[2].supertypes = ['ent:subject'];
+        c.entities[2].attributes[0].restates = 'att:subject/label'; c.entities[1].attributes[1].restates = 'att:subject/code';
+      }, ['NSC-R30 /entities/1/supertypes', 'NSC-R30 /entities/2/supertypes', 'NSC-R31 /entities/1/attributes/1/restates']],
+    ];
+    for (const [why, edit, want] of RESTATES) {
+      const c = fixture(LIB); edit(c);
+      const d = safeRun(c);
+      assert(Array.isArray(d) && JSON.stringify(pairs(d)) === JSON.stringify([...want].sort()), `FR-131 restates ${why}: ${JSON.stringify(want)}; got ${JSON.stringify(Array.isArray(d) ? pairs(d) : String(d))}`);
+    }
+    // When entities repeat an id, every entity with a reached id contributes its attributes and its supertypes
+    const twin = (c, extra = {}) => {
+      const e = structuredClone(c.entities[1]);
+      e.attributes = [{ ...structuredClone(e.attributes[0]), id: 'att:subject/extra' }];
+      e.identity = { ...e.identity, components: ['att:subject/extra'] };
+      c.entities.push(Object.assign(e, extra));
+      c.entities[2].supertypes = ['ent:subject'];
+    };
+    const DUP4 = [
+      ['an attribute of the second entity with the reached id', (c) => { twin(c); c.entities[2].attributes[0].restates = 'att:subject/extra'; }, []],
+      ['an attribute of the first entity with the reached id', (c) => { twin(c); c.entities[2].attributes[0].restates = 'att:subject/label'; }, []],
+      ['an attribute reached through the second entity\'s supertypes', (c) => { twin(c, { supertypes: ['ent:book'] }); c.entities[2].attributes[0].restates = 'att:book/title'; }, []],
+      ['an attribute of an entity reached by neither', (c) => { twin(c); c.entities[2].attributes[0].restates = 'att:book/title'; }, ['NSC-R31 /entities/2/attributes/0/restates']],
+    ];
+    for (const [why, edit, want] of DUP4) {
+      const c = fixture(LIB); edit(c);
+      const d = safeRun(c);
+      assert(JSON.stringify(only(d, 'NSC-R31')) === JSON.stringify(want), `FR-131 with a repeated entity id, restates ${why}: ${JSON.stringify(want)}; got ${JSON.stringify(only(d, 'NSC-R31'))}`);
+      assert(Array.isArray(d) && d.some((x) => x.code === 'NSC-R01'), `FR-131 with a repeated entity id, ${why}: FR-101 still reports the repeated id`);
+    }
   }
 
   // Cases with several diagnostics

@@ -611,6 +611,10 @@
         },
         "evidence": {
           "$ref": "#/$defs/evidence"
+        },
+        "restates": {
+          "$ref": "#/$defs/stableId",
+          "description": "The id of the attribute of a supertype that this attribute restates on its own entity (SDD request R4). Version 1.1 only."
         }
       },
       "allOf": [

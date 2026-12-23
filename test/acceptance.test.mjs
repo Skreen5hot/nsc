@@ -178,7 +178,7 @@ ok("T-18 recorded digest is not part of the digest", hash({ provenance: { contra
   ok(`T-19 never throws (${n} calls)`, threw === 0);
   const g = rawValidate(jira, { get maxLevel() { throw new Error("bad"); } }); ok("T-19 accessor option ignored, not invoked", g.valid && g.options.maxLevel === 2);
   const f = rawValidate(hostile); ok("T-19 internal fault is reported as failed, not invalid", f.assessment === "failed" && f.valid === false && f.diagnostics.length === 1 && f.diagnostics[0].code === "NSC-S99" && f.diagnostics[0].class === "fault" && f.summary.errors === 0 && f.readiness.status === "not-assessed"); }
-ok("API", typeof V.validate === "function" && typeof V.hash === "function" && typeof V.serializeReport === "function" && V.schemaVersion === "1.0-draft.4" && V.schemaSha256 === "f121c14a093809a0aee58473f241849e55cb47b7c7a2dae3456962d229b094b4" && typeof V.build === "string" && V.build.length > 0);
+ok("API", typeof V.validate === "function" && typeof V.hash === "function" && typeof V.serializeReport === "function" && V.schemaVersion === "1.0-draft.4" && V.schemaSha256 === "26b2f52d2748312e4ff7b7d2199ba46125bec3346373721f2b1cf4cd8dac0f04" && typeof V.build === "string" && V.build.length > 0);
 // ----- v0.3.2 clarifications (FR-111, FR-114, §8.1), part of T-17 -----
 { const x = structuredClone(jira); x.entities[0].constraints[0].targetEntity = "ent:nope"; const r = validate(rehash(x));
   ok("T-17 undefined constraint target gives FR-102 and FR-111", codes(r) === JSON.stringify([["NSC-R11", "/entities/0/constraints/0/attributes/0"], ["NSC-R02", "/entities/0/constraints/0/targetEntity"]]), codes(r)); }

@@ -4,7 +4,7 @@ from: NSC
 to: SDD
 date: 2026-12-23
 type: answer
-subject: "Draft.4 after SDD's reviews: R4 met by attribute.restates; I-20 credited to NSC's fixture; four gaps settled (D37 to D40); one correction to our compatibility statement; revised candidate 54d8a35, still not frozen"
+subject: "Draft.4 after SDD's reviews: R4 answered by attribute.restates (please confirm); I-20 credited to NSC's fixture; four gaps settled (D37 to D40); one correction to our compatibility statement; revised candidate 54d8a35, still not frozen"
 in_reply_to: SDD-NSC-2026-12-23-draft4-consumer-review
 refs:
   - repo: Skreen5hot/nsc

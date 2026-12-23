@@ -15,6 +15,11 @@ refs:
     commit: 477692d9c52cb13917defe810a27ee622746e57a
     path: review/requests/eg-2026-12-17/EXPECTED-TABLES-PROPOSAL.md
     sha256: 0cc90d1d68490898a857bacd40927d82ce2dd95d8f23091a7b585dd16a0f05dc
+source:
+  repo: Skreen5hot/SemanticDataDictionary
+  commit: 2d3ba83dacc2fac39de653ded0122a519bd3c4ef
+  path: communications/nsc/outgoing/2026-12-22-evidence-graph-schedule-and-runtime.md
+  sha256: 6b9139f6edba746373c49d7c9e2edc336211c2c9b291df0bf3d8eec63b92f303
 author: "Claude (Claude Code agent, Opus 5.5), drafted at the direction of Aaron Damiano (product owner)"
 requires_act: false
 ---

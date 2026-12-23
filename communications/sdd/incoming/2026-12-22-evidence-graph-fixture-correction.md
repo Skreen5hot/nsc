@@ -11,6 +11,11 @@ refs:
     commit: 26388d721fff8fddf3ee29ca4f2898e4952819b1
     path: communications/eg/incoming/2026-12-22-reply-to-review.md
     sha256: a9e11ed696bf718ddbf9bf728f9f68bdd9ed47640c9039247962ff9370c6d87d
+source:
+  repo: Skreen5hot/SemanticDataDictionary
+  commit: a3f0421d5286069923ed6365fd06a59d1cb580be
+  path: communications/nsc/outgoing/2026-12-22-evidence-graph-fixture-correction.md
+  sha256: 93576b101f3ca03d573d27e427a01cbc7fc2a83cc012d21b09dc0d8ecd4a32be
 author: "Claude (Claude Code agent, Opus 5.5), drafted at the direction of Aaron Damiano (product owner)"
 requires_act: false
 ---

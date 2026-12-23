@@ -114,6 +114,37 @@ if (existsSync(fileURLToPath(SRC))) {
   assert(Array.isArray(drp) && JSON.stringify(pairs(drp)) === JSON.stringify(['NSC-R02 /entities/0/attributes/5/value/targetEntity', 'NSC-R11 /entities/0/constraints/0/attributes', 'NSC-R11 /entities/0/constraints/0/attributes/0', 'NSC-R11 /entities/0/constraints/0/attributes/1']),
     `FR-111: a repeated attribute that names another target gives NSC-R11 at /attributes and at each /attributes/m; got ${JSON.stringify(Array.isArray(drp) ? pairs(drp) : String(drp))}`);
 
+  // Repeated ids (architect's rulings, 2026-12-22). Only the code under test is compared: FR-101 and the
+  // references to the renamed entity also fire, and those are pinned elsewhere.
+  const only = (d, code) => (Array.isArray(d) ? pairs(d).filter((x) => x.startsWith(code + ' ')) : String(d));
+  const strAttr = (id) => ({ id, name: 'extra', discoveryStatus: 'observed', source: { locator: loc('$.extra') },
+    value: { kind: 'string', cardinality: { min: 0, max: 1 } }, absence: { missing: 'no-observation', null: 'no-value', emptyString: 'no-value', emptyArray: 'not-applicable' } });
+  const DUP = [
+    // FR-103: each entity occurrence is judged against its own attributes, whatever entity repeats its id
+    ['FR-103: two entities share an id and each names its own attributes', 'NSC-R03', (c) => { c.entities[1].id = 'ent:issue'; }, []],
+    ['FR-103: the first of two same-id entities names the second one\'s attributes in its identity, display and constraint', 'NSC-R03',
+      (c) => { c.entities[1].id = 'ent:issue'; c.entities[0].identity.components = ['att:user.accountId']; c.entities[0].display.attribute = 'att:user.displayName'; c.entities[0].constraints = [{ type: 'unique-tuple', attributes: ['att:user.accountId'] }]; },
+      ['NSC-R03 /entities/0/constraints/0/attributes/0', 'NSC-R03 /entities/0/display/attribute', 'NSC-R03 /entities/0/identity/components/0']],
+    ['FR-103: the second of two same-id entities names the first one\'s attributes in its identity, display and constraint', 'NSC-R03',
+      (c) => { c.entities[1].id = 'ent:issue'; c.entities[1].identity.components = ['att:issue.key']; c.entities[1].display = { attribute: 'att:issue.summary' }; c.entities[1].constraints = [{ type: 'unique-tuple', attributes: ['att:issue.key'] }]; },
+      ['NSC-R03 /entities/1/constraints/0/attributes/0', 'NSC-R03 /entities/1/display/attribute', 'NSC-R03 /entities/1/identity/components/0']],
+    // FR-109: within an entity, a repeated attribute id is judged by its last occurrence, at /identity/components/k
+    ['FR-109: the identity component\'s id repeats; the later attribute is 0..1', 'NSC-R09', (c) => { c.entities[0].attributes[2].id = 'att:issue.key'; },
+      ['NSC-R09 /entities/0/identity/components/0']],
+    ['FR-109: the identity component\'s id repeats; the earlier attribute is 0..1 and the later 1..1', 'NSC-R09',
+      (c) => { const a = c.entities[0].attributes; a[2].id = 'att:issue.key'; a[2].value.cardinality = { min: 1, max: 1 }; a[0].value.cardinality = { min: 0, max: 1 }; }, []],
+    // FR-111: a constraint attribute is looked up the same way
+    ['FR-111: the constraint attribute\'s id repeats; the first is the reference and the later a string', 'NSC-R11', (c) => { c.entities[0].attributes.push(strAttr('att:issue.assignee')); },
+      ['NSC-R11 /entities/0/constraints/0/attributes/0']],
+    ['FR-111: the constraint attribute\'s id repeats; the first is a string and the later the reference', 'NSC-R11', (c) => { c.entities[0].attributes.splice(2, 0, strAttr('att:issue.assignee')); }, []],
+  ];
+  for (const [why, code, edit, want] of DUP) {
+    const c = fixture(J); edit(c);
+    const d = safeRun(c);
+    assert(JSON.stringify(only(d, code)) === JSON.stringify(want), `${why}: ${code} ${JSON.stringify(want)}; got ${JSON.stringify(only(d, code))}`);
+    assert(Array.isArray(d) && d.some((x) => x.code === 'NSC-R01'), `${why}: FR-101 still reports the repeated id`);
+  }
+
   // ---- v0.4: FR-122 to FR-128, FR-130, FR-202 by profile, FR-208, FR-209 --------------------------------
   const LIB = 'eg.library.json', ROS = 'eg.roster.json';
   const ROSTER_SHA = 'c327ffd4c88573815a8434b56cd67b85a0e2d82a560e1411a133563e405182da';

@@ -113,6 +113,20 @@ if (existsSync(fileURLToPath(SRC))) {
   const drp = safeRun(rp);
   assert(Array.isArray(drp) && JSON.stringify(pairs(drp)) === JSON.stringify(['NSC-R02 /entities/0/attributes/5/value/targetEntity', 'NSC-R11 /entities/0/constraints/0/attributes', 'NSC-R11 /entities/0/constraints/0/attributes/0', 'NSC-R11 /entities/0/constraints/0/attributes/1']),
     `FR-111: a repeated attribute that names another target gives NSC-R11 at /attributes and at each /attributes/m; got ${JSON.stringify(Array.isArray(drp) ? pairs(drp) : String(drp))}`);
+  // FR-111: an incomplete constraint gives NSC-R11 once, at the constraint; its attributes are not checked for
+  // repetition, kind or target (as build 1.1.1), but each is still looked up (FR-103)
+  const INCOMPLETE = [
+    ['a reference with a target', ['att:issue.assignee'], ['NSC-R11 /entities/0/constraints/0']],
+    ['an attribute that is not a reference', ['att:issue.key'], ['NSC-R11 /entities/0/constraints/0']],
+    ['a repeated attribute', ['att:issue.assignee', 'att:issue.assignee'], ['NSC-R11 /entities/0/constraints/0']],
+    ['an undefined attribute', ['att:ghost'], ['NSC-R03 /entities/0/constraints/0/attributes/0', 'NSC-R11 /entities/0/constraints/0']],
+  ];
+  for (const [what, attrs, want] of INCOMPLETE) {
+    const ic = fixture(J); delete ic.entities[0].constraints[0].targetEntity; ic.entities[0].constraints[0].attributes = attrs;
+    const dic = safeRun(ic);
+    assert(Array.isArray(dic) && JSON.stringify(pairs(dic)) === JSON.stringify(want),
+      `FR-111: a reference-integrity constraint with no targetEntity listing ${what} gives ${JSON.stringify(want)}; got ${JSON.stringify(Array.isArray(dic) ? pairs(dic) : String(dic))}`);
+  }
 
   // Repeated ids (architect's rulings, 2026-12-22). Only the code under test is compared: FR-101 and the
   // references to the renamed entity also fire, and those are pinned elsewhere.

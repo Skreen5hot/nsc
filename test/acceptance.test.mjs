@@ -9,7 +9,13 @@ import { fileURLToPath } from 'node:url';
 
 const SRC = new URL('../src/nsc-validator.mjs', import.meta.url);
 
-if (existsSync(fileURLToPath(SRC))) {
+// §9.4: wait until nsc-validator and every module it imports, directly or not, exists, so that this test never
+// blocks the build of a module that comes earlier in the plan.
+const NEEDS = ['types', 'strict-json', 'admission', 'schema-check', 'contract-index', 'rules-reference', 'rules-value',
+  'locator-grammar', 'normalization', 'rules-provenance', 'jcs', 'pointer', 'report'].map((m) => new URL(`../src/${m}.mjs`, import.meta.url));
+const READY = [SRC, ...NEEDS].every((u) => existsSync(fileURLToPath(u)));
+
+if (READY) {
 const { NSCValidator: V } = await import(SRC.href);
 const rawValidate = (...a) => V.validate(...a), hash = (x) => V.hash(x), serializeReport = (r) => V.serializeReport(r);
 const ok = (name, cond, extra = "") => assert(!!cond, 'acceptance ' + name + (extra ? ' :: ' + String(extra).slice(0, 300) : ''));

@@ -10,7 +10,13 @@ import { fileURLToPath } from 'node:url';
 const VM = new URL('../playground/view-model.mjs', import.meta.url);
 const SRC = new URL('../src/nsc-validator.mjs', import.meta.url);
 
-if (existsSync(fileURLToPath(VM)) && existsSync(fileURLToPath(SRC))) {
+// §9.4: wait until nsc-validator and every module it imports, directly or not, exists, so that this test never
+// blocks the build of a module that comes earlier in the plan.
+const NEEDS = ['types', 'strict-json', 'admission', 'schema-check', 'contract-index', 'rules-reference', 'rules-value',
+  'locator-grammar', 'normalization', 'rules-provenance', 'jcs', 'pointer', 'report'].map((m) => new URL(`../src/${m}.mjs`, import.meta.url));
+const READY = [SRC, ...NEEDS].every((u) => existsSync(fileURLToPath(u)));
+
+if (existsSync(fileURLToPath(VM)) && READY) {
   const { toViewModel } = await import(VM.href);
   const { NSCValidator: V } = await import(SRC.href);
   const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');

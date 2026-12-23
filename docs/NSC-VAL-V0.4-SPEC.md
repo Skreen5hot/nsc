@@ -488,7 +488,7 @@ Each negative is one edit to a clean fixture. After the edit the test recomputes
 
 Every file `test/*.test.mjs` in the workspace is a pinned test, written and ratified by a person. A build writes source only: it MUST pass the pinned tests and MUST NOT create, edit or delete any file under `test/`. Each pinned test records no assertions until the file it tests exists, so a module is never blocked by the test of a module built after it.
 
-`test/acceptance.test.mjs` belongs to no module. It exercises `NSCValidator` only, covers T-1 to T-19, never asserts on message text, and was developed against a separate reference implementation so that it checks any build independently. In v0.4 one line changes: its API check names schema `1.0-draft.4` and that schema's digest. T-20 to T-25 are asserted by the pinned tests of the modules and of `nsc-validator`.
+`test/acceptance.test.mjs` belongs to no module. It exercises `NSCValidator` only, covers T-1 to T-19, never asserts on message text, and was developed against a separate reference implementation so that it checks any build independently. In v0.4 two things change: its API check names schema `1.0-draft.4` and that schema's digest, and its guard waits until `nsc-validator` and every module it imports exist. The pinned tests of `nsc-validator`, `cli` and `playground` have the same guard, so that rebuilding two modules never makes the test of a later module stop the build of an earlier one. T-20 to T-25 are asserted by the pinned tests of the modules and of `nsc-validator`.
 
 ### 9.5 The version 1.1 fixtures under `nsc-exec/1`
 

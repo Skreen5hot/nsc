@@ -1,55 +1,77 @@
-// src/types.mjs
-// Constants and lookup tables for the NSC Validator.
-// Covers §3.3, §5 (class and level of each code), §6.1, §13.2, §13.4.
-// No logic beyond lookups.
+// NSC Validator constants and lookup tables (NSC-VAL v0.4).
+// Covers spec ids §3.3 (version identifiers), §3.4 (execution profile constants),
+// §5 (closed catalogue: class+level per code), §6.1 (report constants), §13.2
+// (allowed value-locator languages per collection-locator language), §13.4
+// (lenient absence actions). Pure data; no logic beyond lookups.
 
-export const VALIDATOR = 'nsc-val/0.3';
+export const VALIDATOR = 'nsc-val/0.4';
+export const BUILD = 'nsc-validator/1.2.0';
+
+// §3.4, §6.1: the default execution profile. The pinned test asserts
+// `M.PROFILE === 'nsc-exec/1'`, so PROFILE is the default-profile string.
+// The named-profile pair is exported separately as PROFILES for callers
+// that need to spell either profile without a magic string.
 export const PROFILE = 'nsc-exec/1';
-export const SCHEMA_VERSION = '1.0-draft.3';
-export const SCHEMA_SHA256 = '59ff1b52a884a9f35e9b2e0bd73981f8ee079c5fea2cb05c3a74daad3d25663b';
+export const PROFILES = Object.freeze({ V1: 'nsc-exec/1', V2: 'nsc-exec/2' });
 
-// §13.2: value-locator languages allowed inside each collection-locator language.
-export const COLLECTION_LANGS = Object.freeze({
-  __proto__: null,
-  'jsonpath': Object.freeze(['jsonpath', 'json-pointer', 'property']),
-  'json-pointer': Object.freeze(['jsonpath', 'json-pointer', 'property']),
-  'rows': Object.freeze(['column', 'sql-column'])
-});
+export const SCHEMA_VERSION = '1.0-draft.4';
+export const SCHEMA_SHA256 =
+  'f121c14a093809a0aee58473f241849e55cb47b7c7a2dae3456962d229b094b4';
 
-// §13.4: the lenient absence actions.
-export const LENIENT_ABSENCE = Object.freeze(['no-observation', 'no-value', 'normalize-to-null']);
+// §5: the closed catalogue. The family letter fixes the class.
+const R_CODES = [
+  '01','02','03','04','05','06','07','08','09',
+  '11','12','14','16','17','20','21','22','23',
+  '24','25','26','27','28','29','30',
+];
+const X_CODES = ['01','02','03','04','05','06','07','08','09'];
+const A_CODES = ['01','02','03','04','05','06','07','08'];
 
-// §5 + §6.1: class and level of each diagnostic code.
-const CLASS_TABLE = Object.freeze({
-  __proto__: null,
-  'NSC-S00': 'validity',
-  'NSC-S01': 'validity',
-  'NSC-S99': 'fault',
-  'NSC-R01': 'validity', 'NSC-R02': 'validity', 'NSC-R03': 'validity', 'NSC-R04': 'validity',
-  'NSC-R05': 'validity', 'NSC-R06': 'validity', 'NSC-R07': 'validity', 'NSC-R08': 'validity',
-  'NSC-R09': 'validity', 'NSC-R11': 'validity', 'NSC-R12': 'validity', 'NSC-R14': 'validity',
-  'NSC-R16': 'validity', 'NSC-R17': 'validity', 'NSC-R20': 'validity', 'NSC-R21': 'validity',
-  'NSC-X01': 'readiness', 'NSC-X02': 'readiness', 'NSC-X03': 'readiness', 'NSC-X04': 'readiness',
-  'NSC-X05': 'readiness', 'NSC-X06': 'readiness', 'NSC-X07': 'readiness',
-  'NSC-A01': 'advisory', 'NSC-A02': 'advisory', 'NSC-A03': 'advisory', 'NSC-A04': 'advisory',
-  'NSC-A05': 'advisory', 'NSC-A06': 'advisory', 'NSC-A07': 'advisory'
-});
+const CLASS_BY_CODE = new Map();
+CLASS_BY_CODE.set('NSC-S00', 'validity');
+CLASS_BY_CODE.set('NSC-S01', 'validity');
+CLASS_BY_CODE.set('NSC-S99', 'fault');
+for (const n of R_CODES) CLASS_BY_CODE.set('NSC-R' + n, 'validity');
+for (const n of X_CODES) CLASS_BY_CODE.set('NSC-X' + n, 'readiness');
+for (const n of A_CODES) CLASS_BY_CODE.set('NSC-A' + n, 'advisory');
 
-const LEVEL_TABLE = Object.freeze({
-  __proto__: null,
-  'NSC-S00': 0,
-  'NSC-S01': 1,
-  'NSC-R01': 2, 'NSC-R02': 2, 'NSC-R03': 2, 'NSC-R04': 2, 'NSC-R05': 2, 'NSC-R06': 2,
-  'NSC-R07': 2, 'NSC-R08': 2, 'NSC-R09': 2, 'NSC-R11': 2, 'NSC-R12': 2, 'NSC-R14': 2,
-  'NSC-R16': 2, 'NSC-R17': 2, 'NSC-R20': 2, 'NSC-R21': 2,
-  'NSC-X01': 2, 'NSC-X02': 2, 'NSC-X03': 2, 'NSC-X04': 2, 'NSC-X05': 2, 'NSC-X06': 2, 'NSC-X07': 2,
-  'NSC-A01': 2, 'NSC-A02': 2, 'NSC-A03': 2, 'NSC-A04': 2, 'NSC-A05': 2, 'NSC-A06': 2, 'NSC-A07': 2
-});
+// §6.1: level is 0 for S00, 1 for S01, 2 for every R/X/A code.
+// S99 reports at the levelReached of the failed run; the LEVEL_OF lookup
+// returns 2 for S99 as a safe default (the catalogue is the only meaningful
+// source for this function; the actual S99 report uses levelReached).
+const LEVEL_BY_CODE = new Map();
+LEVEL_BY_CODE.set('NSC-S00', 0);
+LEVEL_BY_CODE.set('NSC-S01', 1);
+LEVEL_BY_CODE.set('NSC-S99', 2);
+for (const n of R_CODES) LEVEL_BY_CODE.set('NSC-R' + n, 2);
+for (const n of X_CODES) LEVEL_BY_CODE.set('NSC-X' + n, 2);
+for (const n of A_CODES) LEVEL_BY_CODE.set('NSC-A' + n, 2);
 
 export function CLASS_OF(code) {
-  return CLASS_TABLE[code];
+  return CLASS_BY_CODE.get(code);
 }
 
 export function LEVEL_OF(code) {
-  return LEVEL_TABLE[code];
+  return LEVEL_BY_CODE.get(code);
 }
+
+// §13.2: value-locator languages allowed inside each collection-locator
+// language. A collection whose locator is JSON-shaped (jsonpath or
+// json-pointer) may hold value locators in any of the three JSON languages;
+// a row-shaped collection may hold column or sql-column.
+const JSON_VALUE_LANGS = Object.freeze(['jsonpath', 'json-pointer', 'property']);
+const ROW_VALUE_LANGS = Object.freeze(['column', 'sql-column']);
+
+export const COLLECTION_LANGS = Object.freeze({
+  'jsonpath': JSON_VALUE_LANGS,
+  'json-pointer': JSON_VALUE_LANGS,
+  'rows': ROW_VALUE_LANGS,
+});
+
+// §13.4: the three absence actions whose effect is lenient (no-observation,
+// no-value, normalize-to-null). Used by FR-302 and FR-303.
+export const LENIENT_ABSENCE = Object.freeze([
+  'no-observation',
+  'no-value',
+  'normalize-to-null',
+]);

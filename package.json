@@ -1,6 +1,6 @@
 {
   "name": "nsc-validator",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "Validator for the Normalized Source Contract (NSC). No dependencies.",

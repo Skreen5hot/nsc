@@ -7,7 +7,7 @@ Checks that a Normalized Source Contract (NSC) is well formed and internally coh
 - **Library:** `import { NSCValidator } from './src/nsc-validator.mjs'`, then `NSCValidator.validate(input)`
 - **Tests:** `node test/run.mjs`
 
-A report gives three things: `valid` (the contract conforms), `readiness.status` (it can be executed under profile `nsc-exec/1`), and advisories (what remains unverified). `assessment: "failed"` means the validator itself failed and says nothing about the contract.
+A report gives three things: `valid` (the contract conforms), `readiness.status` (it can be executed under its profile: `nsc-exec/1`, or `nsc-exec/2` when the contract names it), and advisories (what remains unverified). `assessment: "failed"` means the validator itself failed and says nothing about the contract.
 
 ## What is in this repository
 
@@ -15,12 +15,13 @@ A report gives three things: `valid` (the contract conforms), `readiness.status`
 | --- | --- |
 | `src/` | The validator: 14 modules, built by IntegratedAgent from the specification |
 | `cli/`, `index.html`, `playground/` | The command-line wrapper and the playground |
-| `docs/NSC-VAL-V0.3.3-SPEC.md` | The specification the build is gated against |
+| `docs/NSC-VAL-V0.4-SPEC.md` | The specification the build is gated against: NSC-VAL v0.4, build `nsc-validator/1.2.0` |
 | `docs/IMPLEMENTATION-PLAN.md` | The accepted plan: 16 modules in a `modules` block |
-| `docs/NSC-VAL-V0.3.2-SPEC.md`, `docs/NSC-VAL-V0.3.1-SPEC.md`, `docs/NSC Validator Specification (NSC-VAL) v0.3.md` | Earlier editions, for reference only |
+| `docs/NSC-VAL-V0.3.3-SPEC.md`, `docs/NSC-VAL-V0.3.2-SPEC.md`, `docs/NSC-VAL-V0.3.1-SPEC.md`, `docs/NSC Validator Specification (NSC-VAL) v0.3.md` | Earlier editions, for reference only |
 | `vendor/` | The precompiled schema function and SHA-256, pinned in `vendor/PROVENANCE.md` |
-| `schema/` | NSC JSON Schema `1.0-draft.3` |
+| `schema/` | NSC JSON Schema `1.0-draft.4` (frozen), and `1.0-draft.3` for reference |
 | `test/` | One human-ratified pinned test per module, the pinned acceptance test, the runner, and `fixtures/` |
+| `review/` | Review evidence: Evidence Graph's scenarios (`eg-step1/`), the shared positive controls (`eg-controls/`) and the draft.4 review (`draft4/`) |
 | `communications/` | Messages to and from other teams, under the [communications protocol](https://github.com/Skreen5hot/communications) 1.2. Our code is `NSC` |
 
 ## Status
@@ -28,6 +29,8 @@ A report gives three things: `valid` (the contract conforms), `readiness.status`
 The first build passed its 16 pinned tests, an independent held-out conformance suite, and a comparison against a separate reference implementation over 100,000 mutated contracts with no difference in any verdict. Specification v0.3.2 records three clarifications that comparison surfaced and asked for two modules to be rebuilt. IntegratedAgent rebuilt both (see "Rebuilding for v0.3.2"), and the suite, now including the acceptance test, passes all 2,401 assertions on Node.js 20 and 22.
 
 Specification v0.3.3 adds the temporal kinds (§13.8): a `date`, `time` or `datetime` enum value not in its form makes the contract invalid (`NSC-R14`). It also says who consumes a report (§1.3), copies in the identity rules D21 to D23 (§13.7), and scopes ids by `contractId` (§13.9). IntegratedAgent rebuilt `rules-value` and `nsc-validator` (see "Rebuilding for v0.3.3"), now build `nsc-validator/1.1.1`, and the suite passes all 2,573 assertions on Node.js 20 and 22.
+
+Specification v0.4 (released 2026-12-24 as build `nsc-validator/1.2.0`, tag `v1.2.0`) governs contract versions 1.0 and 1.1 under the frozen schema `1.0-draft.4`. Version 1.1 adds parts, contributions, references by location, by component and to another contract, entity source identity, supertypes and `attribute.restates`, with the execution profile `nsc-exec/2`. A 1.0 contract with no 1.1 member keeps its verdict, readiness and Level 2 diagnostics, apart from one FR-111 correction (see the specification's opening paragraph). The suite passes all 3,173 assertions on Node.js 20 and 22. Specification §3.3 lists the codes whose message text changed since 1.1.1.
 
 Not yet verified: byte-identical reports across browsers, and contracts emitted by real producers.
 
@@ -40,24 +43,28 @@ git worktree add ../nsc-build -b ia-build
 
 python IA/runtime/daemon.py \
   --build   docs/IMPLEMENTATION-PLAN.md \
-  --spec    docs/NSC-VAL-V0.3.3-SPEC.md \
+  --spec    docs/NSC-VAL-V0.4-SPEC.md \
   --workspace ../nsc-build \
   --authority "<your name>" \
   --containment docker --image node:20-alpine \
   --test-command "node test/run.mjs" --test-dir test \
-  --dispatch-timeout 1800 --budget 3.0 --judge-budget 1.0 \
+  --dispatch-timeout 3600 --budget 15.0 --judge-budget 1.5 --model opus \
   --architect --architecture-file ../nsc-arch.json
 ```
 
 - `--architect` is required, not optional. IA gives each module only spec sections 1 to 5 plus the sections it covers, so most leaf modules never see the export table in section 8. The architect reads the whole spec and declares every module's exports up front.
 - The architect's signatures carry no return types. A plan entry's `covers` must therefore name every spec section that says what its dependencies return; `rules-provenance` covers §8 and §13.1 for this reason.
 - `--architecture-file` saves those interfaces, so a `--resume` builds to the same ones instead of authoring new ones.
-- `--budget 3.0` raises the writer's per-call cap. The largest rule module (`rules-reference`) exceeded the default in the first build, and IA reports that only as a bare `RuntimeError`.
-- `--judge-budget 1.0` raises the judge's per-verdict cap from 0.30 USD. The entry module imports 13 others and its judge prompt exceeds the default.
-- Add `--model opus` for a stronger writer and judge, and `--resume` to continue a partial build.
+- `--budget 15.0` raises the writer's per-call cap. The largest rule module (`rules-reference`) needed more than 10 USD in v0.4, and IA reports an exceeded cap only as a bare `RuntimeError`.
+- `--judge-budget 1.5` raises the judge's per-verdict cap from 0.30 USD. The entry module imports 13 others and its judge prompt exceeds the default.
+- `--model opus` gives a stronger writer and judge. Add `--resume` to continue a partial build.
 - Keep the workspace outside a synced folder such as OneDrive, to avoid file locks during writes.
 
-These flags were checked against `runtime/daemon.py` on IntegratedAgent `main` at commit d88b3b1.
+These flags were used for the v0.4 builds, with IntegratedAgent `main` at commit d88b3b1.
+
+## Rebuilding for v0.4
+
+Seven modules changed in v0.4: `types`, `contract-index`, `rules-reference`, `rules-value`, `report`, `nsc-validator` and `cli`. The vendored schema function is regenerated outside the loop (`vendor/PROVENANCE.md`). IntegratedAgent built them on 2026-12-22 and rebuilt `types` and `rules-reference` on 2026-12-23 for D36 and the FR-111 reading. Rebuilt modules were compared with the previous build over 200,500 generated version 1.0 contracts. Each pinned test that imports `src/nsc-validator.mjs` now waits until every module it imports, directly or not, exists (§9.4).
 
 ## Rebuilding for v0.3.3
 

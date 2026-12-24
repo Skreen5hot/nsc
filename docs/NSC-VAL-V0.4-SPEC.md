@@ -1,6 +1,6 @@
 # NSC Validator Specification (NSC-VAL) v0.4
 
-**Status:** Experimental consumer-review candidate. Written from decisions D24 to D35, accepted by the architect on 2026-12-22 (`review/eg-step1/STEP1-EVIDENCE.md` §5). The candidate at commit `4110132` was built as `nsc-validator/1.2.0` by the agent build loop so that consumers could review it. Revised on 2026-12-23 after SDD's consumer review and the independent review of Evidence Graph's expected results, by decisions D36 to D40 and the architect's reading of FR-111 of the same day; the revision was built at commit `5b5855b` by the same loop, which rebuilt `types` and `rules-reference`. Revised again on 2026-12-24 after Evidence Graph's decisions on the independent review, by decisions D41 and D42, and on the same day by D43 after NSC-GEN's questions on R7. All three are processor semantics and need no rebuild. Not ratified, not frozen and not released: schema draft.4 can still change. **Edition:** build edition, prepared for an agent build loop. **Governs:** Normalized Source Contract (NSC) contract versions 1.0 and 1.1, schema `1.0-draft.4`.
+**Status:** Ratified by the architect and released as `nsc-validator/1.2.0` (tag `v1.2.0`), 2026-12-24. Schema `1.0-draft.4` is frozen. Until then the specification was an experimental consumer-review candidate. Written from decisions D24 to D35, accepted by the architect on 2026-12-22 (`review/eg-step1/STEP1-EVIDENCE.md` §5). The candidate at commit `4110132` was built as `nsc-validator/1.2.0` by the agent build loop so that consumers could review it. Revised on 2026-12-23 after SDD's consumer review and the independent review of Evidence Graph's expected results, by decisions D36 to D40 and the architect's reading of FR-111 of the same day; the revision was built at commit `5b5855b` by the same loop, which rebuilt `types` and `rules-reference`. Revised again on 2026-12-24 after Evidence Graph's decisions on the independent review, by decisions D41 and D42, and on the same day by D43 after NSC-GEN's questions on R7. All three are processor semantics and need no rebuild. SDD confirmed on 2026-12-24 that `attribute.restates` meets its request R4, the last condition for the freeze. **Edition:** build edition, prepared for an agent build loop. **Governs:** Normalized Source Contract (NSC) contract versions 1.0 and 1.1, schema `1.0-draft.4`.
 
 **What v0.4 changes from v0.3.3.** A contract of version 1.0 that holds no member introduced in version 1.1 keeps its verdict, its readiness under `nsc-exec/1`, and its Level 2 diagnostics, apart from the FR-111 correction below; only the version identifiers in its report change (T-24). Three things differ from the v0.3.3 build, `nsc-validator/1.1.1`. First, the `NSC-S01` entries of a 1.0 contract that fails the schema follow the draft.4 schema function (FR-11), which has more branches than draft.3, so such a contract can get more entries, or a differently worded one at `/contractVersion`; its verdict and level do not change. Second, FR-111 is reported for each listed attribute that is not such a reference even when the constraint also repeats an attribute; build 1.1.1 reported only the repeat. That is a defect of that build, corrected here; the rule's text is unchanged. Third, a 1.0 contract that holds a 1.1 member is still invalid, but at another level. The draft.3 schema has no such member, so build 1.1.1 refuses the contract at Level 1 with `NSC-S01`. Draft.4 has the member, so this build refuses the contract at Level 2 with `NSC-R22` at the member (FR-122, T-21). Version 1.1 adds the members the Evidence Graph requests need, the members SDD asked for on 2026-12-05 (R4, R7), and a second execution profile.
 
@@ -18,10 +18,10 @@
 | The identity recipe N1; gate G4 closes | D32 | §13.7 I-21 | None |
 | `NSC-A03` reworded | D33 | §5.4 | None: message text is not tested |
 | `NSC-A08`: two non-reference attributes of different entities read the same place | D34 | §5.4 | Rebuild `rules-value` |
-| An entity's own source id and a source type hierarchy (FR-130). **Proposed for the impact assessment; not frozen** | SDD R7, R4 (2026-12-07) | §13.10 | Rebuild `rules-reference` |
+| An entity's own source id and a source type hierarchy (FR-130). **Frozen with draft.4, 2026-12-24** | SDD R7, R4 (2026-12-07) | §13.10 | Rebuild `rules-reference` |
 | FR-103, FR-109 and FR-111 state how a repeated id is looked up, as build 1.1.1 already did: in the referring entity's own `attributes`, and for FR-109 and FR-111 the last attribute with that id. This concerns only contracts that FR-101 already finds invalid | Architect, 2026-12-22 | §5.2 | Rebuild `rules-reference` |
 | FR-204 states the reading build 1.1.1 already followed: `NSC-X04` only for a collection that names no artifact. A collection that names an artifact the source does not list is FR-104's | Architect, 2026-12-22 | §5.3, §12.1 | Rebuild `rules-reference` |
-| `attribute.restates`: an attribute names the attribute of a supertype that it restates (FR-131; FR-122 extended). **Proposed for the impact assessment; not frozen** | D36, SDD R4 (2026-12-23) | §5.2, §13.10 | New schema text and vendored function (§3.2); rebuild `types`, `rules-reference` |
+| `attribute.restates`: an attribute names the attribute of a supertype that it restates (FR-131; FR-122 extended). **Frozen with draft.4, 2026-12-24** | D36, SDD R4 (2026-12-23) | §5.2, §13.10 | New schema text and vendored function (§3.2); rebuild `types`, `rules-reference` |
 | States what build 1.2.0 already does: a 1.0 contract that holds a 1.1 member is refused at Level 2 by FR-122, and FR-130 is checked only in a 1.1 contract | Architect, 2026-12-23 | §3.4, §5.2 | None |
 | Contract defaults run first, on the located value, and inside a part on the part (closes N7) | D37 | §13.3 | None: the validator runs nothing |
 | The absence action `error` classifies the match `rejected` | D38 | §13.3, §13.4 | None |
@@ -33,6 +33,7 @@
 | FR-111 states the reading build 1.1.1 already followed: an incomplete constraint yields `NSC-R11` once, at the constraint, and its attributes are not checked | Architect, 2026-12-23 | §5.2 | Rebuild `rules-reference` |
 | I-20's example is credited to NSC's fixture; §9.1 says which parts of the `eg.` fixtures are NSC's | SDD review, 2026-12-23 | §9.1, §13.7 I-20 | None |
 | A release lists the codes whose message text changed | SDD review, 2026-12-23 | §3.3 | None |
+| Draft.4 frozen; release 1.2.0 and its list of changed message texts | Architect, 2026-12-24, after SDD confirmed R4 | Status, §3.2, §3.3 | None |
 | Build `nsc-validator/1.2.0`, validator `nsc-val/0.4` | | §3.3 | Rebuild `types`, `nsc-validator` |
 | Fixtures `eg.library.json` and `eg.roster.json`; groups T-21 to T-25 | | §9 | None |
 
@@ -133,7 +134,7 @@ The build validates against exactly one schema, the vendored precompiled functio
 
 - `schemaVersion` is the string `1.0-draft.4`.
 - `schemaSha256` is the SHA-256 of the RFC 8785 canonical form (§6.5) of the schema document. For `1.0-draft.4` it is `26b2f52d2748312e4ff7b7d2199ba46125bec3346373721f2b1cf4cd8dac0f04`. (For `1.0-draft.3` it was `59ff1b52a884a9f35e9b2e0bd73981f8ee079c5fea2cb05c3a74daad3d25663b`.) The build MAY embed this constant.
-- Draft.4 is not frozen, so its text can change under the same `schemaVersion`; the digest names the text. The candidate sent for consumer review at commit `4110132`, before `attribute.restates` was added, had `f121c14a093809a0aee58473f241849e55cb47b7c7a2dae3456962d229b094b4`. Reports from the two builds tell them apart by this digest.
+- Draft.4 was frozen on 2026-12-24: its text no longer changes under this `schemaVersion`, and the digest above is final. While it was unfrozen, the candidate sent for consumer review at commit `4110132`, before `attribute.restates` was added, had `f121c14a093809a0aee58473f241849e55cb47b7c7a2dae3456962d229b094b4`. Reports from the two builds tell them apart by this digest.
 
 ### 3.3 Version identifiers in a report
 
@@ -144,6 +145,8 @@ The build validates against exactly one schema, the vendored precompiled functio
 | `schemaVersion` | `1.0-draft.4` |
 
 **Message text.** A diagnostic's `message` is for people. It is not part of the conformance surface, and a build may word it differently (§9.1). A consumer that copies messages into its own output therefore sees them change with the build. Each release lists the codes whose message text changed since the previous release.
+
+**Release 1.2.0.** Compared with `nsc-validator/1.1.1`, the message text changed for 27 codes: `NSC-S01`, `NSC-R01` to `NSC-R09`, `NSC-R11`, `NSC-R12`, `NSC-R14`, `NSC-R20`, `NSC-R21`, `NSC-X01` to `NSC-X07`, `NSC-A02` to `NSC-A05` and `NSC-A07`. It is unchanged for `NSC-S00`, `NSC-S99`, `NSC-R16`, `NSC-R17`, `NSC-A01` and `NSC-A06`. `NSC-S01`'s text is the schema function's, so it changes with the schema. The 13 codes new in 1.2.0 are `NSC-R22` to `NSC-R31`, `NSC-X08`, `NSC-X09` and `NSC-A08`. The list compares the message texts of both builds' source, code by code, and agrees with a comparison of their reports over 200,500 generated version 1.0 contracts.
 
 ### 3.4 Contract versions and profiles
 
@@ -909,7 +912,7 @@ Decided by the architect on 2026-12-07 (request R6 of the Semantic Data Dictiona
 
 ### 13.10 Entity source identity and type hierarchy
 
-**Proposed for the impact assessment of draft.4; not frozen** (SDD requests R7 and R4, accepted for draft.4 on 2026-12-07; `restates` added on 2026-12-23 after SDD's consumer review, D36).
+**Frozen with draft.4 on 2026-12-24** (SDD requests R7 and R4, accepted for draft.4 on 2026-12-07; `restates` added on 2026-12-23 after SDD's consumer review, D36).
 
 - `entity.source.sourceId` is the entity's own identifier in its source system, the counterpart of `attribute.source.sourceId`. A Jira object type's external id goes there. `entity.source.sourceType` is the source's name for the kind of thing it is.
 - `entity.supertypes` lists entities of this contract that the source declares this entity a subtype of. FR-130 keeps the hierarchy well formed.

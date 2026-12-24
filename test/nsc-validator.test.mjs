@@ -1,5 +1,6 @@
 // Pinned acceptance test for module `nsc-validator` (src/nsc-validator.mjs): the whole validator.
-// Covers: §3.1 §3.3 §6 §7.1 §9 §13 FR-99 and the conformance groups T-1 to T-20, written against NSCValidator only.
+// Covers: §3.1 §3.3 §3.4 §6 §7.1 §9 §12 §13 FR-99 and the conformance groups T-1 to T-25, written against NSCValidator only.
+// T-24 (version 1.0 unchanged) is T-1 to T-20 and the acceptance test, kept as in v0.3.3 except the version identifiers.
 // Message wording is never asserted (§9.1). Skips until the module exists (the runner imports every test each step).
 import { assert } from './_assert.mjs';
 import { existsSync, readFileSync } from 'node:fs';
@@ -9,13 +10,19 @@ import vm from 'node:vm';
 
 const SRC = new URL('../src/nsc-validator.mjs', import.meta.url);
 
-if (existsSync(fileURLToPath(SRC))) {
+// §9.4: wait until nsc-validator and every module it imports, directly or not, exists, so that this test never
+// blocks the build of a module that comes earlier in the plan.
+const NEEDS = ['types', 'strict-json', 'admission', 'schema-check', 'contract-index', 'rules-reference', 'rules-value',
+  'locator-grammar', 'normalization', 'rules-provenance', 'jcs', 'pointer', 'report'].map((m) => new URL(`../src/${m}.mjs`, import.meta.url));
+const READY = [SRC, ...NEEDS].every((u) => existsSync(fileURLToPath(u)));
+
+if (READY) {
   const { NSCValidator: V } = await import(SRC.href);
   const raw = (n) => readFileSync(new URL('./fixtures/' + n, import.meta.url));
   const fixture = (n) => JSON.parse(raw(n).toString('utf8'));
   const expected = fixture('expected.json');
   const J = 'jira.clean.json', T = 'tabular.clean.json';
-  const SCHEMA_SHA = '59ff1b52a884a9f35e9b2e0bd73981f8ee079c5fea2cb05c3a74daad3d25663b';
+  const SCHEMA_SHA = '26b2f52d2748312e4ff7b7d2199ba46125bec3346373721f2b1cf4cd8dac0f04';
   const CLASS = { S: 'validity', R: 'validity', X: 'readiness', A: 'advisory' };
   const MEMBERS = 'assessment,build,computedSha256,contractId,diagnostics,levelReached,options,readiness,schemaSha256,schemaVersion,summary,validator,valid';
   // Independent reference canonicalizer (RFC 8785 for the JSON values used here)
@@ -30,11 +37,23 @@ if (existsSync(fileURLToPath(SRC))) {
 
   // Every report the suite produces is collected for T-12 and the report-shape invariants
   const reports = [];
+  const inputs = new WeakMap();
+  // §6.1: the profile a report must name. nsc-exec/2 only when Level 1 passed and the contract states
+  // contractVersion "1.1" and profile "nsc-exec/2"
+  const profileOf = (r) => {
+    if (r.assessment !== 'completed' || r.levelReached < 1 || r.diagnostics.some((d) => d.level < 2)) return 'nsc-exec/1';
+    let c = inputs.get(r);
+    try {
+      if (typeof c === 'string') c = JSON.parse(c.replace(/^\ufeff/, ''));
+      else if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) c = JSON.parse(new TextDecoder().decode(c));
+    } catch { return 'unknown'; }
+    return c && c.contractVersion === '1.1' && c.profile === 'nsc-exec/2' ? 'nsc-exec/2' : 'nsc-exec/1';
+  };
   const validate = (...args) => {
     let r, err = null;
     try { r = V.validate(...args); } catch (e) { err = e; }
     assert(err === null, `§2 P3: validate does not throw (${err && err.message})`);
-    if (r && typeof r === 'object') { reports.push(r); return r; }
+    if (r && typeof r === 'object') { reports.push(r); inputs.set(r, args[0]); return r; }
     // a missing report fails the assertions below instead of crashing the runner
     return { diagnostics: [], readiness: {}, options: {}, summary: {} };
   };
@@ -44,8 +63,8 @@ if (existsSync(fileURLToPath(SRC))) {
   // §7.1 the public object
   assert(V && typeof V.validate === 'function' && typeof V.hash === 'function' && typeof V.serializeReport === 'function', '§7.1: NSCValidator exposes validate, hash, serializeReport');
   assert(typeof V.build === 'string' && V.build.length > 0, '§7.1: NSCValidator.build is a non-empty string');
-  assert(V.build === 'nsc-validator/1.1.1', `§3.3: NSCValidator.build is nsc-validator/1.1.1; got ${JSON.stringify(V.build)}`);
-  assert(V.schemaVersion === '1.0-draft.3' && V.schemaSha256 === SCHEMA_SHA, '§7.1 §3.2: schemaVersion and schemaSha256');
+  assert(V.build === 'nsc-validator/1.2.0', `§3.3: NSCValidator.build is nsc-validator/1.2.0; got ${JSON.stringify(V.build)}`);
+  assert(V.schemaVersion === '1.0-draft.4' && V.schemaSha256 === SCHEMA_SHA, '§7.1 §3.2: schemaVersion and schemaSha256');
 
   // ---- T-1, T-2, T-3: the fixtures match expected.json -------------------------------------------
   for (const [f, group] of [[J, 'T-1'], [T, 'T-1'], ['jira.default.json', 'T-2'], ['jira.placeholder.json', 'T-3']]) {
@@ -55,7 +74,7 @@ if (existsSync(fileURLToPath(SRC))) {
       r.computedSha256 === e.computedSha256, `${group}: ${f} matches expected valid/levelReached/readiness/computedSha256`);
     assert(JSON.stringify(pairs(r)) === JSON.stringify(e.diagnostics), `${group}: ${f} diagnostics are ${JSON.stringify(e.diagnostics)}; got ${show(r)}`);
     assert(r.assessment === 'completed' && r.contractId === fixture(f).contractId, `${group}: ${f} completed, contractId echoed`);
-    assert(r.validator === 'nsc-val/0.3' && r.schemaVersion === '1.0-draft.3' && r.schemaSha256 === SCHEMA_SHA && r.build === V.build,
+    assert(r.validator === 'nsc-val/0.4' && r.schemaVersion === '1.0-draft.4' && r.schemaSha256 === SCHEMA_SHA && r.build === V.build,
       `${group} §3.3: ${f} version identifiers`);
     assert(r.options && r.options.maxLevel === 2, `${group}: ${f} options.maxLevel defaults to 2`);
   }
@@ -105,6 +124,8 @@ if (existsSync(fileURLToPath(SRC))) {
     ['FR-203', T, (c) => { c.entities[0].attributes[0].source.locator.language = 'sql-column'; }, 'NSC-X03', '/entities/0/attributes/0/source/locator/language'],
     // FR-204 needs two edits: the clean fixture's collection also names the artifact it removes
     ['FR-204', T, (c) => { delete c.source.artifacts; delete c.collections[0].artifact; }, 'NSC-X04', '/collections/0'],
+    // a collection that names an artifact the source does not list is FR-104's, not FR-204's
+    ['FR-204 not for a named artifact', T, (c) => { delete c.source.artifacts; }, 'NSC-R04', '/collections/0/artifact'],
     ['FR-205', T, (c) => { c.source.artifacts[0].dialect.headerRows = 2; }, 'NSC-X05', '/source/artifacts/0/dialect/headerRows'],
     ['FR-206', T, (c) => { c.entities[0].attributes[1].normalization = [{ operation: 'join', separator: ',' }]; }, 'NSC-X06', '/entities/0/attributes/1/normalization/0'],
     ['FR-207', J, (c) => { c.source.artifacts[1].mediaType = 'application/xml'; }, 'NSC-X07', '/source/artifacts/1/mediaType'],
@@ -429,6 +450,229 @@ if (existsSync(fileURLToPath(SRC))) {
     }
   }
 
+  // ---- v0.4 shared helpers ----------------------------------------------------------------------------
+  const LIB = 'eg.library.json', ROS = 'eg.roster.json';
+  const ROSTER_SHA = 'c327ffd4c88573815a8434b56cd67b85a0e2d82a560e1411a133563e405182da';
+  const L = (expression, language = 'jsonpath') => ({ language, expression, confidence: 'authoritative' });
+  // report order (§6.3): by path, then by code
+  const ordered = (ps) => ps.map((p) => p.split(' ')).sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const ADV = {
+    [LIB]: ['NSC-A03 /entities/0/attributes/0/absence', 'NSC-A03 /entities/1/attributes/0/absence'],
+    [ROS]: ['NSC-A03 /entities/0/attributes/0/absence', 'NSC-A02 /entities/2/attributes/0/absence', 'NSC-A05 /entities/3/identity', 'NSC-A05 /entities/4/identity'],
+  };
+  // book.subjects refers to ent:group of the roster contract instead of ent:subject
+  const external = (c, entity = 'ent:group', sha256 = ROSTER_SHA) => {
+    c.entities[0].attributes[2].value.targetEntity = { contract: { contractId: 'nsc:eg:roster', sha256 }, entity };
+  };
+  const EXT = '/entities/0/attributes/2/value/targetEntity';
+
+  // ---- T-21: versions (FR-122) -------------------------------------------------------------------------
+  // jira.clean with a collection with parent for ent:user, whose attributes then read by JSON Pointer
+  const parts = (c, extra = {}) => {
+    c.entities[1].attributes[0].source.locator = { language: 'json-pointer', expression: '/accountId', confidence: 'observed' };
+    c.entities[1].attributes[1].source.locator = { language: 'json-pointer', expression: '/displayName', confidence: 'observed' };
+    c.collections.push({ id: 'col:watchers', entity: 'ent:user', discoveryStatus: 'declared', locator: L('$.fields.watchers[*]'), parent: 'col:issues', ...extra });
+  };
+  const V11 = [
+    ['profile', (c) => { c.profile = 'nsc-exec/1'; }, ['/profile']],
+    ['id on an attribute normalization operation', (c) => { c.entities[0].attributes[2].normalization[0].id = 'step:text'; }, ['/entities/0/attributes/2/normalization/0/id']],
+    ['version on an attribute normalization operation (the schema requires its id)', (c) => { Object.assign(c.entities[0].attributes[2].normalization[0], { id: 'step:text', version: '1' }); },
+      ['/entities/0/attributes/2/normalization/0/id', '/entities/0/attributes/2/normalization/0/version']],
+    ['id on a default string operation', (c) => { c.normalization = { defaultStringOperations: [{ operation: 'trim', id: 'step:trim' }] }; }, ['/normalization/defaultStringOperations/0/id']],
+    ['parent on a collection', (c) => { parts(c); }, ['/collections/2/parent']],
+    ['normalization on a collection (the schema requires parent)', (c) => { parts(c, { normalization: [{ operation: 'trim' }] }); }, ['/collections/2/normalization', '/collections/2/parent']],
+    ['id on a collection normalization operation', (c) => { parts(c, { normalization: [{ operation: 'trim', id: 'step:trim' }] }); },
+      ['/collections/2/normalization', '/collections/2/normalization/0/id', '/collections/2/parent']],
+    ['contributes on a collection', (c) => { c.collections[0].contributes = c.entities[0].attributes.map((a) => a.id); }, ['/collections/0/contributes']],
+    ['locators on a collection', (c) => { c.collections[0].locators = { 'att:issue.key': L('$.key') }; }, ['/collections/0/locators']],
+    ['identity.assurance', (c) => { c.entities[0].identity.assurance = 'source-key'; }, ['/entities/0/identity/assurance']],
+    ['value.resolution', (c) => { c.entities[0].attributes[5].value.resolution = 'value'; }, ['/entities/0/attributes/5/value/resolution']],
+    ['value.match', (c) => { const a = c.entities[0].attributes[5]; delete a.source; a.value.match = [{ targetComponent: 'att:user.accountId', attribute: 'att:issue.key' }]; },
+      ['/entities/0/attributes/5/value/match']],
+    ['an object value.targetEntity', (c) => { delete c.entities[0].constraints; c.entities[0].attributes[5].value.targetEntity = { contract: { contractId: 'nsc:other', sha256: '0'.repeat(64) }, entity: 'ent:user' }; },
+      ['/entities/0/attributes/5/value/targetEntity']],
+    ['source on an entity', (c) => { c.entities[0].source = { sourceId: '10001' }; }, ['/entities/0/source']],
+    ['supertypes on an entity', (c) => { c.entities[1].supertypes = ['ent:issue']; }, ['/entities/1/supertypes']],
+    ['restates on an attribute', (c) => { c.entities[1].attributes[0].restates = 'att:issue.key'; }, ['/entities/1/attributes/0/restates']],
+  ];
+  for (const [what, edit, paths] of V11) {
+    const c = fixture(J); edit(c); rehash(c);
+    const r = validate(c);
+    const want = ordered(paths.map((p) => 'NSC-R22 ' + p));
+    assert(JSON.stringify(pairs(r)) === JSON.stringify(want), `T-21 FR-122: ${what} in a 1.0 contract gives ${JSON.stringify(want)}; got ${show(r)}`);
+    assert(r.valid === false && r.readiness.status === 'not-assessed' && r.readiness.profile === 'nsc-exec/1' && r.levelReached === 2,
+      `T-21 FR-122: ${what}: invalid, not-assessed, profile nsc-exec/1`);
+    assert(r.diagnostics.every((d) => d.class === 'validity' && d.level === 2), `T-21 FR-122: ${what}: class validity, level 2`);
+    // the same member in a 1.1 contract is no FR-122 diagnostic
+    const c11 = fixture(J); edit(c11); c11.contractVersion = '1.1'; rehash(c11);
+    assert(!validate(c11).diagnostics.some((d) => d.code === 'NSC-R22'), `T-21 FR-122: ${what} in a 1.1 contract gives no NSC-R22`);
+  }
+  for (const [f, n] of [[LIB, 18], [ROS, 25]]) {
+    const c = fixture(f); c.contractVersion = '1.0'; rehash(c);
+    const r = validate(c);
+    const validity = r.diagnostics.filter((d) => d.class === 'validity');
+    assert(r.valid === false && r.readiness.profile === 'nsc-exec/1' && validity.length === n && validity.every((d) => d.code === 'NSC-R22'),
+      `T-21 FR-122: ${f} labelled 1.0 is invalid and its validity diagnostics are ${n} NSC-R22; got ${show(r)}`);
+  }
+  {
+    // a 1.0 contract is assessed under nsc-exec/1 even when it states profile nsc-exec/2 (§3.4, §6.1)
+    const c = fixture(J); c.profile = 'nsc-exec/2'; rehash(c);
+    const r = validate(c);
+    assert(JSON.stringify(pairs(r)) === JSON.stringify([['NSC-R22', '/profile']]) && r.readiness.profile === 'nsc-exec/1',
+      `T-21 §6.1: profile nsc-exec/2 in a 1.0 contract: NSC-R22 at /profile, readiness.profile nsc-exec/1; got ${show(r)} ${r.readiness.profile}`);
+  }
+
+  // ---- T-22: the version 1.1 fixtures ----------------------------------------------------------------
+  for (const f of [LIB, ROS]) {
+    const e = expected[f];
+    const r = validate(fixture(f));
+    assert(e && r.valid === e.valid && r.levelReached === e.levelReached && r.readiness.status === e.readiness && r.computedSha256 === e.computedSha256,
+      `T-22: ${f} matches expected valid/levelReached/readiness/computedSha256`);
+    assert(e && JSON.stringify(pairs(r)) === JSON.stringify(e.diagnostics), `T-22: ${f} diagnostics are ${JSON.stringify(e && e.diagnostics)}; got ${show(r)}`);
+    assert(JSON.stringify(pairs(r)) === JSON.stringify(ordered(ADV[f])), `T-22 §9.1: ${f} gives exactly its advisories`);
+    assert(r.readiness.profile === 'nsc-exec/2' && r.assessment === 'completed' && r.contractId === fixture(f).contractId, `T-22 §6.1: ${f} is assessed under nsc-exec/2`);
+    assert(r.options && r.options.maxLevel === 2 && !('targets' in r.options), `T-22 §6.1: ${f}: options has no targets member when none were passed`);
+    assert(hashOf(fixture(f)) === fixture(f).provenance.contractSha256, `T-22: ${f} records its own digest`);
+  }
+  // §9.5: without profile, nsc-exec/1
+  const NOPROFILE = {
+    [LIB]: ['NSC-X09 /collections/2/parent', 'NSC-X02 /entities/0/attributes/3/value/targetEntity'],
+    [ROS]: ['NSC-X09 /collections/1/parent', 'NSC-X09 /collections/2/contributes', 'NSC-X09 /collections/2/locators', 'NSC-X09 /collections/3/parent',
+      'NSC-X09 /collections/3/contributes', 'NSC-X09 /entities/1/attributes/1/value/resolution', 'NSC-X09 /entities/3/attributes/1/value/resolution',
+      'NSC-X02 /entities/0/attributes/2/value/targetEntity', 'NSC-X02 /entities/0/attributes/3/value/targetEntity'],
+  };
+  for (const [f, blockers] of Object.entries(NOPROFILE)) {
+    for (const how of ['removed', 'nsc-exec/1']) {
+      const c = fixture(f);
+      if (how === 'removed') delete c.profile; else c.profile = how;
+      rehash(c);
+      const r = validate(c);
+      const want = ordered([...ADV[f], ...blockers]);
+      assert(JSON.stringify(pairs(r)) === JSON.stringify(want), `T-22 §9.5: ${f} with profile ${how} gives ${JSON.stringify(want)}; got ${show(r)}`);
+      assert(r.valid === true && r.readiness.status === 'blocked' && r.readiness.profile === 'nsc-exec/1', `T-22 §9.5: ${f} with profile ${how}: valid, blocked, nsc-exec/1`);
+    }
+  }
+
+  // ---- T-23: target contracts (FR-128, FR-208, §7.1) ------------------------------------------------
+  const ROSTER_REF = { contractId: 'nsc:eg:roster', sha256: ROSTER_SHA };
+  {
+    const c = fixture(LIB); external(c); rehash(c);
+    const none = validate(c);
+    assert(JSON.stringify(pairs(none)) === JSON.stringify(ordered([...ADV[LIB], 'NSC-X08 ' + EXT])) && none.valid === true && none.readiness.status === 'blocked',
+      `T-23 FR-208: a reference to another contract, none supplied: valid, blocked by NSC-X08; got ${show(none)}`);
+    assert(!('targets' in none.options), 'T-23 §6.1: no targets passed, no options.targets');
+    const rosterBytes = new Uint8Array(raw(ROS));
+    for (const [form, t] of [['object', fixture(ROS)], ['text', raw(ROS).toString('utf8')], ['bytes', rosterBytes], ['ArrayBuffer', rosterBytes.buffer.slice(rosterBytes.byteOffset, rosterBytes.byteOffset + rosterBytes.byteLength)]]) {
+      const r = validate(c, { targets: [t] });
+      assert(JSON.stringify(pairs(r)) === JSON.stringify(ordered(ADV[LIB])) && r.valid === true && r.readiness.status === 'ready' && r.readiness.profile === 'nsc-exec/2',
+        `T-23 FR-128: the pinned contract supplied as ${form}: valid, ready; got ${show(r)}`);
+      assert(canon(r.options.targets) === canon([ROSTER_REF]) && r.options.maxLevel === 2, `T-23 §6.1: options.targets lists the roster (${form})`);
+    }
+    // the digest is compared case-insensitively
+    const up = fixture(LIB); external(up, 'ent:group', ROSTER_SHA.toUpperCase()); rehash(up);
+    const rup = validate(up, { targets: [fixture(ROS)] });
+    assert(rup.readiness.status === 'ready' && rup.valid === true, `T-23 FR-128: an upper-case pin matches; got ${show(rup)}`);
+    // another digest
+    const other = fixture(ROS); other.label = 'changed'; const otherSha = hashOf(other);
+    const rd = validate(c, { targets: [other] });
+    assert(JSON.stringify(pairs(rd)) === JSON.stringify(ordered([...ADV[LIB], 'NSC-R28 ' + EXT + '/contract/sha256'])) && rd.valid === false,
+      `T-23 FR-128: the pinned contractId with another digest gives NSC-R28 at /contract/sha256; got ${show(rd)}`);
+    assert(canon(rd.options.targets) === canon([{ contractId: 'nsc:eg:roster', sha256: otherSha }]), 'T-23 §6.1: options.targets lists the target read');
+    // the pin is met by any of several supplied contracts with that contractId; options.targets is sorted
+    const rboth = validate(c, { targets: [other, fixture(ROS)] });
+    assert(rboth.readiness.status === 'ready', `T-23 FR-128: one of two supplied contracts meets the pin; got ${show(rboth)}`);
+    const sorted = [{ contractId: 'nsc:eg:roster', sha256: otherSha }, ROSTER_REF].sort((a, b) => (a.sha256 < b.sha256 ? -1 : 1));
+    assert(canon(rboth.options.targets) === canon(sorted), 'T-23 §6.1: options.targets is sorted by contractId, then sha256');
+    // the entity is missing
+    const ge = fixture(LIB); external(ge, 'ent:ghost'); rehash(ge);
+    const rge = validate(ge, { targets: [fixture(ROS)] });
+    assert(JSON.stringify(pairs(rge)) === JSON.stringify(ordered([...ADV[LIB], 'NSC-R28 ' + EXT + '/entity'])) && rge.valid === false,
+      `T-23 FR-128: the pinned entity is not defined in the supplied contract: NSC-R28 at /entity; got ${show(rge)}`);
+    // a target of another contractId does not meet the pin: still X08
+    const lib = fixture(LIB);
+    const rother = validate(c, { targets: [lib] });
+    assert(JSON.stringify(pairs(rother)) === JSON.stringify(ordered([...ADV[LIB], 'NSC-X08 ' + EXT])), `T-23 FR-208: a target with another contractId does not meet the pin; got ${show(rother)}`);
+    // inadmissible targets are ignored, an accessor is not executed
+    let called = false;
+    const acc = []; Object.defineProperty(acc, 0, { get() { called = true; return fixture(ROS); }, enumerable: true });
+    const cyc = {}; cyc.self = cyc;
+    const ignored = [null, 7, 'not json', '[1]', new Uint8Array([0xff]), [1], {}, { contractId: 7 }, cyc, Object.create({ contractId: 'nsc:eg:roster' })];
+    const ri = validate(c, { targets: ignored });
+    assert(JSON.stringify(pairs(ri)) === JSON.stringify(ordered([...ADV[LIB], 'NSC-X08 ' + EXT])) && Array.isArray(ri.options.targets) && ri.options.targets.length === 0,
+      `T-23 §7.1: inadmissible targets are ignored; options.targets is empty; got ${show(ri)} ${JSON.stringify(ri.options)}`);
+    const ra = validate(c, { targets: acc });
+    assert(called === false && ra.readiness.status === 'blocked', 'T-23 §7.1: an accessor element of targets is ignored without being executed');
+    for (const [why, o] of [['a string', { targets: 'x' }], ['an object', { targets: { 0: fixture(ROS) } }], ['null', { targets: null }]]) {
+      const r = validate(c, o);
+      assert(!('targets' in r.options) && r.readiness.status === 'blocked', `T-23 §7.1: targets ${why} is not honored and not echoed`);
+    }
+    // targets that no reference needs are still listed; they change nothing else
+    const rj = validate(fixture(J), { targets: [fixture(ROS)] });
+    assert(rj.readiness.status === 'ready' && rj.diagnostics.length === 0 && canon(rj.options.targets) === canon([ROSTER_REF]),
+      `T-23: a target no reference needs changes nothing but options.targets; got ${show(rj)}`);
+    // a target is never validated: an invalid target is read for contractId, digest and entities only
+    const broken = fixture(ROS); delete broken.kind;
+    const rb = validate(c, { targets: [broken] });
+    assert(rb.diagnostics.every((d) => d.path === EXT + '/contract/sha256' || ADV[LIB].includes(d.code + ' ' + d.path)), `T-23 §7.1: a target is never validated; got ${show(rb)}`);
+    // maxLevel and targets together
+    const r1 = validate(c, { maxLevel: 1, targets: [fixture(ROS)] });
+    assert(r1.options.maxLevel === 1 && r1.readiness.status === 'not-assessed', 'T-23 §7.1: maxLevel is honored beside targets');
+  }
+
+  // ---- T-25: isolated negatives for the new rules, through the whole validator ------------------------
+  // [requirement, fixture, edit, code, path, targets]
+  const matched = (c) => {
+    const a = c.entities[0].attributes[2];
+    delete a.source; delete a.normalization;
+    a.value.cardinality = { min: 0, max: 1 };
+    a.value.match = [{ targetComponent: 'att:subject/code', attribute: 'att:book/title' }];
+  };
+  const NEG4 = [
+    ['FR-107', ROS, (c) => { c.collections[2].locators['att:agent/name'] = L('member', 'column'); }, 'NSC-R07', '/collections/2/locators/att:agent~1name/language'],
+    ['FR-112', LIB, (c) => { c.collections[2].normalization[1].pattern = '('; }, 'NSC-R12', '/collections/2/normalization/1/pattern'],
+    ['FR-123', LIB, (c) => { c.collections[2].parent = 'col:ghost'; }, 'NSC-R23', '/collections/2/parent'],
+    ['FR-124', ROS, (c) => { c.collections[2].contributes.push('att:ghost'); }, 'NSC-R24', '/collections/2/contributes/2'],
+    ['FR-125', LIB, (c) => { c.entities[0].identity.assurance = 'designation'; }, 'NSC-R25', '/entities/0/identity/assurance'],
+    ['FR-126', ROS, (c) => { c.entities[3].attributes[1].value.targetEntity = 'ent:group'; }, 'NSC-R26', '/entities/3/attributes/1/value/resolution'],
+    ['FR-127', LIB, (c) => { matched(c); c.entities[0].attributes[2].value.match[0].targetComponent = 'att:subject/label'; }, 'NSC-R27', '/entities/0/attributes/2/value/match'],
+    ['FR-128', LIB, (c) => { external(c); c.entities[0].attributes[2].value.containment = 'contained'; }, 'NSC-R28', EXT.replace('targetEntity', 'containment'), [fixture(ROS)]],
+    ['FR-129', LIB, (c) => { c.collections[2].normalization[1].id = 'step:credit-parts'; }, 'NSC-R29', '/collections/2/normalization/1/id'],
+    ['FR-130', LIB, (c) => { c.entities[2].supertypes = ['ent:ghost']; }, 'NSC-R30', '/entities/2/supertypes/0'],
+    ['FR-131', LIB, (c) => { c.entities[2].attributes[0].restates = 'att:subject/label'; }, 'NSC-R31', '/entities/2/attributes/0/restates'],
+    ['FR-202', ROS, (c) => { c.entities[0].attributes[3].value.targetEntity = 'ent:act'; }, 'NSC-X02', '/entities/0/attributes/3/value/targetEntity'],
+    ['FR-206', LIB, (c) => { c.collections[2].normalization = [{ operation: 'parse-integer' }, { operation: 'split', separator: ';' }]; }, 'NSC-X06', '/collections/2/normalization/1'],
+    ['FR-208', LIB, (c) => { external(c); }, 'NSC-X08', EXT],
+    ['FR-209', LIB, (c) => { c.profile = 'nsc-exec/1'; c.entities[0].attributes.splice(3, 1); }, 'NSC-X09', '/collections/2/parent'],
+    ['FR-308', ROS, (c) => { c.entities[4].attributes.push({ ...c.entities[0].attributes[1], id: 'att:duty/label', name: 'label' }); }, 'NSC-A08', '/entities/4/attributes/1'],
+  ];
+  const covered4 = new Set(NEG4.map((n) => n[0]));
+  assert(['FR-107', 'FR-112', 'FR-123', 'FR-124', 'FR-125', 'FR-126', 'FR-127', 'FR-128', 'FR-129', 'FR-130', 'FR-131', 'FR-206', 'FR-208', 'FR-209', 'FR-308'].every((x) => covered4.has(x)),
+    'T-25: FR-123 to FR-131, FR-208, FR-209, FR-308 and the extensions of FR-107, FR-112 and FR-206 each have a negative');
+  for (const [req, f, edit, code, path, targets] of NEG4) {
+    const c = fixture(f); edit(c); rehash(c);
+    const r = targets ? validate(c, { targets }) : validate(c);
+    const fam = code[4];
+    const want = ordered([...ADV[f], code + ' ' + path]);
+    assert(JSON.stringify(pairs(r)) === JSON.stringify(want), `T-25 ${req}: ${JSON.stringify(want)}; got ${show(r)}`);
+    const x = r.diagnostics.find((d) => d.code === code && d.path === path) || {};
+    assert(x.class === CLASS[fam] && x.level === 2, `T-25 ${req}: class ${CLASS[fam]}, level 2`);
+    const wantStatus = fam === 'R' ? 'not-assessed' : fam === 'X' ? 'blocked' : 'ready';
+    const wantProfile = req === 'FR-209' ? 'nsc-exec/1' : 'nsc-exec/2';
+    assert(r.valid === (fam !== 'R') && r.readiness.status === wantStatus && r.readiness.profile === wantProfile && r.levelReached === 2,
+      `T-25 ${req}: valid=${fam !== 'R'}, readiness ${wantStatus} under ${wantProfile}; got valid=${r.valid} ${r.readiness.status} ${r.readiness.profile}`);
+  }
+  {
+    // §13.10 D36: an attribute that restates its supertype's attribute is valid and changes nothing else
+    const c = fixture(LIB); c.entities[2].supertypes = ['ent:subject']; c.entities[2].attributes[0].restates = 'att:subject/label'; rehash(c);
+    const r = validate(c);
+    assert(r.valid === true && r.levelReached === 2 && r.readiness.status === 'ready' && JSON.stringify(pairs(r)) === JSON.stringify(ordered(ADV[LIB])),
+      `§13.10 FR-131: restates naming the supertype's attribute is valid and ready with only the fixture's advisories; got ${show(r)}`);
+    const c2 = fixture(LIB); c2.entities[2].attributes[0].restates = 7; rehash(c2);
+    const r2 = validate(c2);
+    assert(r2.valid === false && r2.levelReached === 1 && r2.diagnostics.length > 0 && r2.diagnostics.every((d) => d.code === 'NSC-S01') && r2.diagnostics.some((d) => d.path === '/entities/2/attributes/0/restates'),
+      `§5.5: a restates that is not an id fails the schema at /entities/2/attributes/0/restates; got ${show(r2)}`);
+  }
+
   // ---- T-12 and report invariants (§6.1 to §6.4), over every report the suite produced --------------
   let dupes = 0, shapeBad = 0, orderBad = 0, summaryBad = 0, verdictBad = 0, canonBad = 0;
   for (const r of reports) {
@@ -441,8 +685,8 @@ if (existsSync(fileURLToPath(SRC))) {
       }
       if (Object.keys(d).sort().join(',') !== 'class,code,level,message,path' || typeof d.message !== 'string') shapeBad++;
     }
-    if (Object.keys(r).sort().join(',') !== MEMBERS.split(',').sort().join(',') || r.readiness.profile !== 'nsc-exec/1' ||
-      r.validator !== 'nsc-val/0.3' || r.schemaSha256 !== SCHEMA_SHA) shapeBad++;
+    if (Object.keys(r).sort().join(',') !== MEMBERS.split(',').sort().join(',') || r.readiness.profile !== profileOf(r) ||
+      r.validator !== 'nsc-val/0.4' || r.schemaSha256 !== SCHEMA_SHA) shapeBad++;
     for (let i = 1; i < r.diagnostics.length; i++) {
       const a = r.diagnostics[i - 1], b = r.diagnostics[i];
       if (b.path < a.path || (b.path === a.path && b.code < a.code)) orderBad++;

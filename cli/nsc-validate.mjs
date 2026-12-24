@@ -1,64 +1,73 @@
-#!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import { NSCValidator } from '../src/nsc-validator.mjs';
 
-function die(msg) {
-  process.stderr.write(String(msg).replace(/\r?\n/g, ' ') + '\n');
+function die(message) {
+  process.stderr.write(message + '\n');
   process.exit(64);
 }
 
-function parseArgs(argv) {
-  const opts = { pretty: false };
-  let file = null;
-  let maxLevel;
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--pretty') {
-      opts.pretty = true;
-    } else if (a === '--max-level') {
-      const v = argv[++i];
-      if (v !== '0' && v !== '1' && v !== '2') die(`invalid --max-level value: ${v}`);
-      maxLevel = Number(v);
-    } else if (a.startsWith('--max-level=')) {
-      const v = a.slice('--max-level='.length);
-      if (v !== '0' && v !== '1' && v !== '2') die(`invalid --max-level value: ${v}`);
-      maxLevel = Number(v);
-    } else if (a === '--') {
-      if (i + 1 < argv.length && file === null) file = argv[i + 1];
-      break;
-    } else if (a.startsWith('--')) {
-      die(`unknown option: ${a}`);
-    } else if (file === null) {
-      file = a;
-    } else {
-      die(`unexpected argument: ${a}`);
-    }
+function readBytes(path, label) {
+  try {
+    return new Uint8Array(readFileSync(path));
+  } catch {
+    die(`cannot read ${label}: ${path}`);
   }
-  return { file, maxLevel, pretty: opts.pretty };
 }
 
-const { file, maxLevel, pretty } = parseArgs(process.argv.slice(2));
-if (file === null) die('usage: nsc-validate <file> [--max-level 0|1|2] [--pretty]');
+const argv = process.argv.slice(2);
+let filePath = null;
+let maxLevel;
+let pretty = false;
+const targetPaths = [];
 
-let bytes;
-try {
-  bytes = new Uint8Array(readFileSync(file));
-} catch (e) {
-  die(`cannot read file: ${file}`);
+for (let i = 0; i < argv.length; i++) {
+  const arg = argv[i];
+  if (arg === '--max-level') {
+    const value = argv[i + 1];
+    if (value !== '0' && value !== '1' && value !== '2') {
+      die('usage: --max-level requires 0, 1 or 2');
+    }
+    maxLevel = Number(value);
+    i++;
+  } else if (arg === '--pretty') {
+    pretty = true;
+  } else if (arg === '--target') {
+    const value = argv[i + 1];
+    if (value === undefined) die('usage: --target requires a file path');
+    targetPaths.push(value);
+    i++;
+  } else if (arg.startsWith('--')) {
+    die(`usage: unknown option ${arg}`);
+  } else if (filePath === null) {
+    filePath = arg;
+  } else {
+    die(`usage: unexpected argument ${arg}`);
+  }
 }
 
-const options = maxLevel === undefined ? undefined : { maxLevel };
-const report = NSCValidator.validate(bytes, options);
-
-const out = pretty ? JSON.stringify(report, null, 2) : NSCValidator.serializeReport(report);
-process.stdout.write(out + '\n');
-
-let code;
-if (report.assessment === 'failed') code = 3;
-else if (report.valid === false) code = 1;
-else {
-  const r = report.readiness && report.readiness.status;
-  if (r === 'ready') code = 0;
-  else code = 2;
+if (filePath === null) {
+  die('usage: node cli/nsc-validate.mjs <file> [--max-level 0|1|2] [--pretty] [--target <file>]...');
 }
+
+const targetBytes = targetPaths.map((p) => readBytes(p, '--target file'));
+const inputBytes = readBytes(filePath, 'file');
+
+const options = {};
+if (maxLevel !== undefined) options.maxLevel = maxLevel;
+if (targetBytes.length > 0) options.targets = targetBytes;
+
+const report = Object.keys(options).length > 0
+  ? NSCValidator.validate(inputBytes, options)
+  : NSCValidator.validate(inputBytes);
+
+const text = pretty
+  ? JSON.stringify(report, null, 2)
+  : NSCValidator.serializeReport(report);
+process.stdout.write(text + '\n');
+
+let code = 2;
+if (report && report.assessment === 'failed') code = 3;
+else if (report && report.valid === false) code = 1;
+else if (report && report.readiness && report.readiness.status === 'ready') code = 0;
+
 process.exit(code);

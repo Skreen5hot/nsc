@@ -56,5 +56,45 @@
     "/entities/0/attributes/4/source/locator"
    ]
   ]
+ },
+ "eg.library.json": {
+  "valid": true,
+  "levelReached": 2,
+  "readiness": "ready",
+  "computedSha256": "a47c4ca9d35cfed47eadb11f5263e0d86f184a5a321f04add607cd759ff523ee",
+  "diagnostics": [
+   [
+    "NSC-A03",
+    "/entities/0/attributes/0/absence"
+   ],
+   [
+    "NSC-A03",
+    "/entities/1/attributes/0/absence"
+   ]
+  ]
+ },
+ "eg.roster.json": {
+  "valid": true,
+  "levelReached": 2,
+  "readiness": "ready",
+  "computedSha256": "c327ffd4c88573815a8434b56cd67b85a0e2d82a560e1411a133563e405182da",
+  "diagnostics": [
+   [
+    "NSC-A03",
+    "/entities/0/attributes/0/absence"
+   ],
+   [
+    "NSC-A02",
+    "/entities/2/attributes/0/absence"
+   ],
+   [
+    "NSC-A05",
+    "/entities/3/identity"
+   ],
+   [
+    "NSC-A05",
+    "/entities/4/identity"
+   ]
+  ]
  }
 }
